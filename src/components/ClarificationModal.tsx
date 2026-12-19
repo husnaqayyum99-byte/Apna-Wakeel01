@@ -30,15 +30,18 @@ export function ClarificationModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="clarification-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c1611]/70 p-4 backdrop-blur-[2px]"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-[#e3dac8] bg-[#fffdf8] p-6 shadow-2xl dark:border-[#24362c] dark:bg-[#14211a]">
+        <div className="flex items-start justify-between gap-4 border-b border-[#e3dac8] pb-4 dark:border-[#24362c]">
           <div>
-            <h2 id="clarification-title" className="text-lg font-bold text-slate-900">
+            <h2
+              id="clarification-title"
+              className="text-lg font-bold text-[#1a2620] dark:text-[#f3efe6]"
+            >
               {t('clarification.title')}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            <p className="mt-1 text-xs leading-relaxed text-[#536158] dark:text-[#9eb0a5]">
               {t('clarification.subtitle')}
             </p>
           </div>
@@ -46,7 +49,7 @@ export function ClarificationModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-md p-1.5 text-[#536158] hover:bg-[#f2ece0] hover:text-[#1a2620] dark:text-[#9eb0a5] dark:hover:bg-[#1f3127] dark:hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -55,8 +58,8 @@ export function ClarificationModal({
         <div className="mt-5 space-y-6">
           {questions.map((q, idx) => (
             <div key={q.id} className="space-y-2.5">
-              <p className="text-sm font-semibold text-slate-900">
-                <span className="font-tabular me-2 text-amber-600">
+              <p className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">
+                <span className="font-tabular me-2 text-[#b79662] dark:text-[#c9a76a]">
                   {String(idx + 1).padStart(2, '0')}.
                 </span>
                 {q.question}
@@ -70,10 +73,10 @@ export function ClarificationModal({
                       key={opt}
                       type="button"
                       onClick={() => setAnswer(q.id, opt)}
-                      className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                      className={`rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
                         active
-                          ? 'border-slate-900 bg-slate-900 text-white'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
+                          ? 'border-[#184230] bg-[#184230] text-white dark:border-[#2b7a57] dark:bg-[#2b7a57]'
+                          : 'border-[#d6ccb7] bg-[#faf6ee] text-[#1a2620] hover:bg-[#efe7d7] dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#e6ece8] dark:hover:bg-[#1f3228]'
                       }`}
                     >
                       {opt}
@@ -87,18 +90,18 @@ export function ClarificationModal({
                 value={answers[q.id] ?? ''}
                 onChange={(e) => setAnswer(q.id, e.target.value)}
                 placeholder={t('clarification.otherPlaceholder')}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                className="w-full rounded-md border border-[#d6ccb7] bg-[#faf6ee] px-3 py-2 text-xs text-[#1a2620] placeholder:text-[#78867d] focus:border-[#184230] focus:outline-none dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6] dark:focus:border-[#c9a76a]"
               />
             </div>
           ))}
         </div>
 
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[#e3dac8] pt-4 dark:border-[#24362c]">
           <button
             type="button"
             onClick={onSkip}
             disabled={isSubmitting}
-            className="rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+            className="rounded-md px-3 py-2 text-xs font-semibold text-[#536158] hover:bg-[#f2ece0] hover:text-[#1a2620] disabled:opacity-50 dark:text-[#9eb0a5] dark:hover:bg-[#1f3127] dark:hover:text-white"
           >
             {t('clarification.skipBtn')}
           </button>
@@ -107,11 +110,11 @@ export function ClarificationModal({
             type="button"
             onClick={() => onSubmitAnswers(answers)}
             disabled={isSubmitting}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-900 px-5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex h-10 items-center gap-2 rounded-md bg-[#184230] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#133627] disabled:opacity-50 dark:bg-[#2b7a57] dark:hover:bg-[#328c64]"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+                <Loader2 className="h-4 w-4 animate-spin text-[#c9a76a]" />
                 <span>{t('intake.analyzing')}</span>
               </>
             ) : (

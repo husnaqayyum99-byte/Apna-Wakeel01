@@ -1,119 +1,194 @@
 import type { User } from 'firebase/auth';
-import { LogOut } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import type { AppLanguage } from '../types/legal.ts';
 import { BrandLogo } from './BrandLogo.tsx';
+import { ThemeLangControls } from './ThemeLangControls.tsx';
 
-export type AppView = 'navigate' | 'saved';
+export type PageRoute =
+  | 'home'
+  | 'login'
+  | 'forgot-password'
+  | 'reset-password'
+  | 'public-analysis'
+  | 'dashboard'
+  | 'chat'
+  | 'documents'
+  | 'voice'
+  | 'settings';
 
 interface HeaderProps {
-  activeView: AppView;
-  onNavigateView: (view: AppView, anchorId?: string) => void;
-  onOpenLegalAid: () => void;
+  currentRoute: PageRoute;
+  language: AppLanguage;
+  onChangeLanguage: (lang: AppLanguage) => void;
+  theme: 'light' | 'dark';
+  onToggleTheme: (next: 'light' | 'dark') => void;
   user: User | null;
-  authLoading: boolean;
-  onSignIn: () => void;
-  onSignOut: () => void;
+  onNavigate: (route: PageRoute, sectionId?: string) => void;
+  showUtilityBar?: boolean;
 }
 
 export function Header({
-  activeView,
-  onNavigateView,
-  onOpenLegalAid,
+  currentRoute,
+  language,
+  onChangeLanguage,
+  theme,
+  onToggleTheme,
   user,
-  authLoading,
-  onSignIn,
-  onSignOut,
+  onNavigate,
+  showUtilityBar = false,
 }: HeaderProps) {
-  const { t } = useTranslation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleLink = (route: PageRoute, sectionId?: string) => {
+    setMobileMenuOpen(false);
+    onNavigate(route, sectionId);
+  };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3 sm:px-6">
-        {/* Zone 1: Brand Title (single line, no descriptor/badges attached) */}
-        <button
-          type="button"
-          onClick={() => onNavigateView('navigate')}
-          className="flex shrink-0 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-        >
-          <BrandLogo className="h-8 w-8 shrink-0" />
-          <span className="whitespace-nowrap text-lg font-bold tracking-tight text-slate-900">
-            {t('brand')}
-          </span>
-        </button>
+    <header className="sticky top-0 z-30 w-full">
+      {/* Top Utility Bar (shown on Homepage matching screenshot) */}
+      {showUtilityBar && (
+        <div className="bg-[#0e2e20] text-[#f3efe6] dark:bg-[#08100c]">
+          <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-5 py-2 sm:px-8">
+            <p className="text-xs font-medium tracking-wide text-[#f3efe6]/90">
+              Legal information and navigation support for everyone
+            </p>
+            <ThemeLangControls
+              language={language}
+              onChangeLanguage={onChangeLanguage}
+              theme={theme}
+              onToggleTheme={onToggleTheme}
+              variant="topbar-dark"
+            />
+          </div>
+        </div>
+      )}
 
-        {/* Zone 2: 4 concise single-line text nav links */}
-        <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
+      {/* Main Public Navbar */}
+      <div className="border-b border-[#e3dac8] bg-[#fffdf8] dark:border-[#1e2f26] dark:bg-[#0e1a14]">
+        <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-6 px-5 py-3.5 sm:px-8">
+          {/* Left: Emblem + Wordmark + Subtitle */}
           <button
             type="button"
-            onClick={() => onNavigateView('navigate', 'intake-hub')}
-            className={`shrink-0 whitespace-nowrap border-b-2 py-1 transition-colors ${
-              activeView === 'navigate'
-                ? 'border-amber-600 text-slate-900'
-                : 'border-transparent hover:text-slate-900'
-            }`}
+            onClick={() => handleLink('home')}
+            className="flex shrink-0 items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#184230]"
           >
-            {t('nav.navigate')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateView('navigate', 'domain-categories')}
-            className="shrink-0 whitespace-nowrap border-b-2 border-transparent py-1 transition-colors hover:text-slate-900"
-          >
-            {t('nav.categories')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateView('saved')}
-            className={`shrink-0 whitespace-nowrap border-b-2 py-1 transition-colors ${
-              activeView === 'saved'
-                ? 'border-amber-600 text-slate-900'
-                : 'border-transparent hover:text-slate-900'
-            }`}
-          >
-            {t('nav.saved')}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenLegalAid}
-            className="shrink-0 whitespace-nowrap border-b-2 border-transparent py-1 transition-colors hover:text-slate-900"
-          >
-            {t('nav.legalAid')}
-          </button>
-        </nav>
-
-        {/* Zone 3: 1 primary auth action */}
-        <div className="flex shrink-0 items-center gap-3">
-          {authLoading ? (
-            <span className="h-9 w-24 animate-pulse rounded-lg bg-slate-100" />
-          ) : user ? (
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => onNavigateView('saved')}
-                className="max-w-[140px] truncate text-xs font-medium text-slate-700 hover:text-slate-900"
-                title={user.email ?? undefined}
-              >
-                {user.displayName?.split(' ')[0] || user.email?.split('@')[0]}
-              </button>
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>{t('auth.signOut')}</span>
-              </button>
+            <BrandLogo className="h-10 w-10 border border-[#e3dac8] dark:border-[#2a3f33]" />
+            <div className="flex flex-col leading-tight">
+              <span className="whitespace-nowrap text-[17px] font-bold tracking-tight text-[#1a2620] dark:text-[#f3efe6]">
+                Apna Wakeel
+              </span>
+              <span className="whitespace-nowrap text-[11px] font-medium text-[#536158] dark:text-[#9eb0a5]">
+                Legal navigation platform
+              </span>
             </div>
-          ) : (
+          </button>
+
+          {/* Right: Desktop Nav Links + Start Now Button */}
+          <nav className="hidden items-center gap-7 md:flex">
             <button
               type="button"
-              onClick={onSignIn}
-              className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+              onClick={() => handleLink('home', 'how-it-works')}
+              className="whitespace-nowrap text-sm font-semibold text-[#1a2620] transition-colors hover:text-[#184230] dark:text-[#e6ece8] dark:hover:text-[#c9a76a]"
             >
-              {t('auth.signIn')}
+              How It Works
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => handleLink('home', 'about-apna-wakeel')}
+              className="whitespace-nowrap text-sm font-semibold text-[#1a2620] transition-colors hover:text-[#184230] dark:text-[#e6ece8] dark:hover:text-[#c9a76a]"
+            >
+              About
+            </button>
+            {user ? (
+              <button
+                type="button"
+                onClick={() => handleLink('dashboard')}
+                className="whitespace-nowrap text-sm font-semibold text-[#1a2620] transition-colors hover:text-[#184230] dark:text-[#e6ece8] dark:hover:text-[#c9a76a]"
+              >
+                Dashboard
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleLink('login')}
+                className={`whitespace-nowrap text-sm font-semibold transition-colors hover:text-[#184230] dark:hover:text-[#c9a76a] ${
+                  currentRoute === 'login'
+                    ? 'text-[#184230] underline underline-offset-4 dark:text-[#c9a76a]'
+                    : 'text-[#1a2620] dark:text-[#e6ece8]'
+                }`}
+              >
+                Log in
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => handleLink(user ? 'chat' : 'public-analysis')}
+              className="inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-md bg-[#184230] px-5 text-sm font-semibold text-[#fffdf8] transition-colors hover:bg-[#133627] dark:bg-[#2b7a57] dark:hover:bg-[#328c64]"
+            >
+              Start Now
+            </button>
+          </nav>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Toggle navigation menu"
+            className="flex h-10 w-10 items-center justify-center rounded-md border border-[#e3dac8] text-[#1a2620] md:hidden dark:border-[#24362c] dark:text-[#f3efe6]"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
+
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="border-t border-[#e3dac8] bg-[#fffdf8] px-5 py-4 md:hidden dark:border-[#1e2f26] dark:bg-[#0e1a14]">
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => handleLink('home', 'how-it-works')}
+                className="py-1.5 text-start text-sm font-semibold text-[#1a2620] dark:text-[#e6ece8]"
+              >
+                How It Works
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLink('home', 'about-apna-wakeel')}
+                className="py-1.5 text-start text-sm font-semibold text-[#1a2620] dark:text-[#e6ece8]"
+              >
+                About
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLink(user ? 'dashboard' : 'login')}
+                className="py-1.5 text-start text-sm font-semibold text-[#1a2620] dark:text-[#e6ece8]"
+              >
+                {user ? 'Dashboard' : 'Log in'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLink(user ? 'chat' : 'public-analysis')}
+                className="mt-1 inline-flex h-10 items-center justify-center rounded-md bg-[#184230] px-5 text-sm font-semibold text-[#fffdf8] dark:bg-[#2b7a57]"
+              >
+                Start Now
+              </button>
+              {!showUtilityBar && (
+                <div className="pt-2">
+                  <ThemeLangControls
+                    language={language}
+                    onChangeLanguage={onChangeLanguage}
+                    theme={theme}
+                    onToggleTheme={onToggleTheme}
+                    variant="surface"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );

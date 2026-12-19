@@ -1,13 +1,20 @@
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { useCallback, useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { AuthPages } from './components/AuthPages.tsx';
 import { ClarificationModal } from './components/ClarificationModal.tsx';
-import { Header, type AppView } from './components/Header.tsx';
-import { HistoryDashboard } from './components/HistoryDashboard.tsx';
-import { IntakeHub } from './components/IntakeHub.tsx';
+import { Header, type PageRoute } from './components/Header.tsx';
+import { HomePage } from './components/HomePage.tsx';
 import { LegalAidDirectoryModal } from './components/LegalAidDirectoryModal.tsx';
+import { PublicAnalysisPage } from './components/PublicAnalysisPage.tsx';
 import { RoadmapDashboard } from './components/RoadmapDashboard.tsx';
-import { UtilityBar } from './components/UtilityBar.tsx';
+import { WorkspaceLayout, type WorkspaceSection } from './components/WorkspaceLayout.tsx';
+import {
+  ChatComposerView,
+  DashboardView,
+  DocumentsView,
+  SettingsView,
+  VoiceView,
+} from './components/WorkspacePages.tsx';
 import { applyLanguageDirection } from './i18n/config.ts';
 import { auth, authFetch, getOptionalIdToken, logOut, signInWithGoogle } from './lib/firebase.ts';
 import type {
@@ -20,15 +27,32 @@ import type {
   SavedRoadmapRecord,
 } from './types/legal.ts';
 
-export default function App() {
-  const { t } = useTranslation();
+const WORKSPACE_ROUTES: WorkspaceSection[] = [
+  'dashboard',
+  'chat',
+  'documents',
+  'voice',
+  'settings',
+];
 
+function isWorkspaceRoute(route: PageRoute): route is WorkspaceSection {
+  return WORKSPACE_ROUTES.includes(route as WorkspaceSection);
+}
+
+export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window !== 'undefined') {
+      return window.localStorage.getItem('aw-theme') === 'dark' ? 'dark' : 'light';
+    }
+    return 'light';
+  });
   const [language, setLanguage] = useState<AppLanguage>('en');
-  const [activeView, setActiveView] = useState<AppView>('navigate');
+  const [route, setRoute] = useState<PageRoute>('home');
+
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  // Intake state
+  // Legal inquiry state (shared across Public Analysis, Chat, Voice)
   const [queryText, setQueryText] = useState('');
   const [selectedDomain, setSelectedDomain] = useState<LegalDomainId | undefined>(undefined);
   const [province, setProvince] = useState('Khyber Pakhtunkhwa');
@@ -36,7 +60,7 @@ export default function App() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [intakeError, setIntakeError] = useState<string | null>(null);
 
-  // Clarification modal state
+  // Clarification modal
   const [clarificationQuestions, setClarificationQuestions] = useState<
     ClarificationQuestion[] | null
   >(null);
@@ -48,14 +72,24 @@ export default function App() {
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
   const [isSavingRoadmap, setIsSavingRoadmap] = useState(false);
 
-  // Saved Roadmaps History state
+  // Saved Roadmaps / Conversations from PostgreSQL
   const [savedRoadmaps, setSavedRoadmaps] = useState<SavedRoadmapRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyError, setHistoryError] = useState<string | null>(null);
 
-  // Directory Modal state
+  // Directory Modal
   const [showDirectory, setShowDirectory] = useState(false);
   const [directoryContacts, setDirectoryContacts] = useState<LegalAidContact[]>([]);
+
+  // Apply light/dark class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    window.localStorage.setItem('aw-theme', theme);
+  }, [theme]);
 
   const handleLanguageChange = (lang: AppLanguage) => {
     setLanguage(lang);
@@ -68,14 +102,13 @@ export default function App() {
       return;
     }
     setHistoryLoading(true);
-    setHistoryError(null);
     try {
       const res = await authFetch('/api/roadmaps');
       if (!res.ok) throw new Error('Failed to load saved roadmaps');
       const data = (await res.json()) as { roadmaps: SavedRoadmapRecord[] };
       setSavedRoadmaps(data.roadmaps ?? []);
     } catch (err) {
-      setHistoryError(err instanceof Error ? err.message : 'Unable to fetch saved roadmaps.');
+      console.error('Failed to load conversations:', err);
     } finally {
       setHistoryLoading(false);
     }
@@ -108,26 +141,41 @@ export default function App() {
         }
       })
       .catch(() => {
-        // Directory loads lazily on retry if needed
+        // Directory loads lazily when opened
       });
   }, []);
 
-  const handleSignIn = async () => {
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      console.error('Google Sign-In error:', err);
+  const handleNavigate = (nextRoute: PageRoute, sectionId?: string) => {
+    if (isWorkspaceRoute(nextRoute) && !user && !authLoading) {
+      setRoute('login');
+      return;
     }
+    setRoute(nextRoute);
+    if (nextRoute === 'home' && sectionId) {
+      setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleSignIn = async () => {
+    await signInWithGoogle();
+    setRoute('dashboard');
   };
 
   const handleSignOut = async () => {
     await logOut();
     setActiveSavedId(null);
+    setActiveRoadmap(null);
+    setRoute('home');
   };
 
   const runNavigationRequest = async (opts: {
     clarifications?: Record<string, string>;
     skipClarifications?: boolean;
+    targetView?: 'public-analysis' | 'chat';
   }) => {
     setIsSubmitting(true);
     setIntakeError(null);
@@ -168,6 +216,13 @@ export default function App() {
         setActiveSavedId(data.savedRoadmapId ?? null);
         setCheckedDocuments([]);
         setCompletedSteps([]);
+        if (opts.targetView) {
+          setRoute(opts.targetView);
+        } else if (user) {
+          setRoute('chat');
+        } else {
+          setRoute('public-analysis');
+        }
         if (data.savedRoadmapId) {
           fetchSavedRoadmaps();
         }
@@ -180,10 +235,14 @@ export default function App() {
     }
   };
 
-  const persistProgress = async (nextDocs: string[], nextSteps: number[]) => {
-    if (!activeSavedId || !auth.currentUser) return;
+  const persistProgress = async (
+    roadmapId: number,
+    nextDocs: string[],
+    nextSteps: number[],
+  ) => {
+    if (!auth.currentUser) return;
     try {
-      await authFetch(`/api/roadmaps/${activeSavedId}/progress`, {
+      await authFetch(`/api/roadmaps/${roadmapId}/progress`, {
         method: 'PATCH',
         body: JSON.stringify({
           checkedDocuments: nextDocs,
@@ -192,7 +251,7 @@ export default function App() {
       });
       setSavedRoadmaps((prev) =>
         prev.map((item) =>
-          item.id === activeSavedId
+          item.id === roadmapId
             ? { ...item, checkedDocuments: nextDocs, completedSteps: nextSteps }
             : item,
         ),
@@ -207,7 +266,7 @@ export default function App() {
       ? checkedDocuments.filter((id) => id !== docId)
       : [...checkedDocuments, docId];
     setCheckedDocuments(nextDocs);
-    persistProgress(nextDocs, completedSteps);
+    if (activeSavedId) persistProgress(activeSavedId, nextDocs, completedSteps);
   };
 
   const handleToggleStep = (stepNumber: number) => {
@@ -215,14 +274,28 @@ export default function App() {
       ? completedSteps.filter((n) => n !== stepNumber)
       : [...completedSteps, stepNumber];
     setCompletedSteps(nextSteps);
-    persistProgress(checkedDocuments, nextSteps);
+    if (activeSavedId) persistProgress(activeSavedId, checkedDocuments, nextSteps);
+  };
+
+  const handleToggleDocInList = (roadmapId: number, docId: string) => {
+    const target = savedRoadmaps.find((r) => r.id === roadmapId);
+    if (!target) return;
+    const current = target.checkedDocuments ?? [];
+    const nextDocs = current.includes(docId)
+      ? current.filter((d) => d !== docId)
+      : [...current, docId];
+    setSavedRoadmaps((prev) =>
+      prev.map((r) => (r.id === roadmapId ? { ...r, checkedDocuments: nextDocs } : r)),
+    );
+    if (activeSavedId === roadmapId) setCheckedDocuments(nextDocs);
+    persistProgress(roadmapId, nextDocs, target.completedSteps ?? []);
   };
 
   const handleSaveCurrentRoadmap = async () => {
     if (!activeRoadmap) return;
     if (!user) {
-      await handleSignIn();
-      if (!auth.currentUser) return;
+      setRoute('login');
+      return;
     }
 
     setIsSavingRoadmap(true);
@@ -254,8 +327,7 @@ export default function App() {
     setActiveSavedId(record.id);
     setCheckedDocuments(record.checkedDocuments ?? []);
     setCompletedSteps(record.completedSteps ?? []);
-    setActiveView('navigate');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setRoute('chat');
   };
 
   const handleDeleteSavedRoadmap = async (id: number) => {
@@ -265,6 +337,7 @@ export default function App() {
         setSavedRoadmaps((prev) => prev.filter((r) => r.id !== id));
         if (activeSavedId === id) {
           setActiveSavedId(null);
+          setActiveRoadmap(null);
         }
       }
     } catch (err) {
@@ -272,110 +345,227 @@ export default function App() {
     }
   };
 
-  const handleNavigateView = (view: AppView, anchorId?: string) => {
-    setActiveView(view);
-    if (view === 'navigate' && anchorId) {
-      setActiveRoadmap(null);
-      setTimeout(() => {
-        document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    }
+  const handleNewChat = () => {
+    setActiveRoadmap(null);
+    setActiveSavedId(null);
+    setQueryText('');
+    setIntakeError(null);
+    setRoute(user ? 'chat' : 'public-analysis');
   };
 
-  return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
-      <Header
-        activeView={activeView}
-        onNavigateView={handleNavigateView}
-        onOpenLegalAid={() => setShowDirectory(true)}
-        user={user}
-        authLoading={authLoading}
-        onSignIn={handleSignIn}
-        onSignOut={handleSignOut}
-      />
+  // Authenticated Sidebar Workspace Routes (Dashboard, Chat, Documents, Voice, Settings)
+  if (user && isWorkspaceRoute(route)) {
+    const headerTitleMap: Record<WorkspaceSection, string> = {
+      dashboard: 'Dashboard',
+      chat: activeRoadmap ? activeRoadmap.summaryTitle : 'New chat',
+      documents: 'Documents',
+      voice: 'Voice',
+      settings: 'Settings',
+    };
 
-      <UtilityBar
+    return (
+      <>
+        <WorkspaceLayout
+          section={route}
+          headerTitle={headerTitleMap[route]}
+          user={user}
+          conversations={savedRoadmaps}
+          activeConversationId={activeSavedId}
+          onSelectConversation={handleOpenSavedRoadmap}
+          onNewChat={handleNewChat}
+          onSelectSection={(sec) => {
+            if (sec === 'chat' && !activeRoadmap) setIntakeError(null);
+            setRoute(sec);
+          }}
+          onLogOut={handleSignOut}
+          onGoHome={() => setRoute('home')}
+          language={language}
+          onChangeLanguage={handleLanguageChange}
+          theme={theme}
+          onToggleTheme={setTheme}
+        >
+          {route === 'dashboard' && (
+            <DashboardView
+              user={user}
+              conversations={savedRoadmaps}
+              loading={historyLoading}
+              onStartConversation={handleNewChat}
+              onOpenConversation={handleOpenSavedRoadmap}
+              onDeleteConversation={handleDeleteSavedRoadmap}
+            />
+          )}
+
+          {route === 'chat' &&
+            (activeRoadmap ? (
+              <RoadmapDashboard
+                roadmap={activeRoadmap}
+                language={language}
+                checkedDocuments={checkedDocuments}
+                completedSteps={completedSteps}
+                onToggleDocument={handleToggleDocument}
+                onToggleStep={handleToggleStep}
+                onBackToIntake={handleNewChat}
+                isSaved={activeSavedId !== null}
+                isSaving={isSavingRoadmap}
+                onSaveRoadmap={handleSaveCurrentRoadmap}
+              />
+            ) : (
+              <ChatComposerView
+                queryText={queryText}
+                onChangeQuery={setQueryText}
+                selectedDomain={selectedDomain}
+                onSelectDomain={setSelectedDomain}
+                province={province}
+                onChangeProvince={setProvince}
+                district={district}
+                onChangeDistrict={setDistrict}
+                language={language}
+                isSubmitting={isSubmitting}
+                errorMsg={intakeError}
+                onSubmit={() => runNavigationRequest({ targetView: 'chat' })}
+                onOpenVoice={() => setRoute('voice')}
+              />
+            ))}
+
+          {route === 'documents' && (
+            <DocumentsView
+              conversations={savedRoadmaps}
+              language={language}
+              onToggleDoc={handleToggleDocInList}
+              onOpenRoadmap={handleOpenSavedRoadmap}
+              onStartNew={handleNewChat}
+            />
+          )}
+
+          {route === 'voice' && (
+            <VoiceView
+              language={language}
+              transcript={queryText}
+              onChangeTranscript={setQueryText}
+              isSubmitting={isSubmitting}
+              onSubmitTranscript={() => runNavigationRequest({ targetView: 'chat' })}
+            />
+          )}
+
+          {route === 'settings' && (
+            <SettingsView
+              user={user}
+              theme={theme}
+              onToggleTheme={setTheme}
+              language={language}
+              onChangeLanguage={handleLanguageChange}
+              province={province}
+              onChangeProvince={setProvince}
+              district={district}
+              onChangeDistrict={setDistrict}
+            />
+          )}
+        </WorkspaceLayout>
+
+        {clarificationQuestions && (
+          <ClarificationModal
+            questions={clarificationQuestions}
+            isSubmitting={isSubmitting}
+            onSubmitAnswers={(answers) =>
+              runNavigationRequest({ clarifications: answers, targetView: 'chat' })
+            }
+            onSkip={() => runNavigationRequest({ skipClarifications: true, targetView: 'chat' })}
+            onClose={() => setClarificationQuestions(null)}
+          />
+        )}
+
+        {showDirectory && (
+          <LegalAidDirectoryModal
+            contacts={
+              directoryContacts.length > 0
+                ? directoryContacts
+                : activeRoadmap?.legalAidContacts ?? []
+            }
+            onClose={() => setShowDirectory(false)}
+          />
+        )}
+      </>
+    );
+  }
+
+  // Public Pages (Homepage, Login, Forgot Password, Reset Password, Public Analysis)
+  return (
+    <div className="flex min-h-screen flex-col bg-[#faf6ee] text-[#1a2620] dark:bg-[#0c1611] dark:text-[#f3efe6]">
+      <Header
+        currentRoute={route}
         language={language}
         onChangeLanguage={handleLanguageChange}
-        onOpenLegalAid={() => setShowDirectory(true)}
-        onSelectSavedMobile={() => setActiveView('saved')}
+        theme={theme}
+        onToggleTheme={setTheme}
+        user={user}
+        onNavigate={handleNavigate}
+        showUtilityBar={route === 'home'}
       />
 
       <main className="flex-1">
-        {activeView === 'saved' ? (
-          <HistoryDashboard
-            user={user}
-            roadmaps={savedRoadmaps}
-            loading={historyLoading}
-            errorMsg={historyError}
-            language={language}
-            onSignIn={handleSignIn}
-            onOpenRoadmap={handleOpenSavedRoadmap}
-            onDeleteRoadmap={handleDeleteSavedRoadmap}
-            onStartNew={() => {
-              setActiveRoadmap(null);
-              setActiveView('navigate');
-            }}
-          />
-        ) : activeRoadmap ? (
-          <RoadmapDashboard
-            roadmap={activeRoadmap}
-            language={language}
-            checkedDocuments={checkedDocuments}
-            completedSteps={completedSteps}
-            onToggleDocument={handleToggleDocument}
-            onToggleStep={handleToggleStep}
-            onBackToIntake={() => {
-              setActiveRoadmap(null);
-              setActiveSavedId(null);
-            }}
-            isSaved={activeSavedId !== null}
-            isSaving={isSavingRoadmap}
-            onSaveRoadmap={handleSaveCurrentRoadmap}
-          />
-        ) : (
-          <IntakeHub
-            language={language}
-            queryText={queryText}
-            onChangeQuery={setQueryText}
-            selectedDomain={selectedDomain}
-            onSelectDomain={setSelectedDomain}
-            province={province}
-            onChangeProvince={setProvince}
-            district={district}
-            onChangeDistrict={setDistrict}
-            isSubmitting={isSubmitting}
-            errorMsg={intakeError}
-            onSubmit={() => runNavigationRequest({})}
+        {route === 'home' && (
+          <HomePage
+            onNavigate={handleNavigate}
+            onOpenLegalAid={() => setShowDirectory(true)}
+            isAuthenticated={Boolean(user)}
           />
         )}
-      </main>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 text-xs text-slate-500 sm:px-6">
-          <p>
-            {t('brand')} · Khyber Pakhtunkhwa &amp; Pakistan Civic Legal Navigation
-          </p>
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setShowDirectory(true)}
-              className="hover:text-slate-900"
-            >
-              {t('nav.legalAid')}
-            </button>
-            <span aria-hidden="true">·</span>
-            <span>Legal Information Only (Not Legal Advice)</span>
-          </div>
-        </div>
-      </footer>
+        {(route === 'login' || route === 'forgot-password' || route === 'reset-password') && (
+          <AuthPages mode={route} onGoogleSignIn={handleSignIn} onNavigate={handleNavigate} />
+        )}
+
+        {route === 'public-analysis' &&
+          (activeRoadmap ? (
+            <RoadmapDashboard
+              roadmap={activeRoadmap}
+              language={language}
+              checkedDocuments={checkedDocuments}
+              completedSteps={completedSteps}
+              onToggleDocument={handleToggleDocument}
+              onToggleStep={handleToggleStep}
+              onBackToIntake={() => {
+                setActiveRoadmap(null);
+                setActiveSavedId(null);
+              }}
+              isSaved={activeSavedId !== null}
+              isSaving={isSavingRoadmap}
+              onSaveRoadmap={handleSaveCurrentRoadmap}
+            />
+          ) : (
+            <PublicAnalysisPage
+              queryText={queryText}
+              onChangeQuery={setQueryText}
+              selectedDomain={selectedDomain}
+              onSelectDomain={setSelectedDomain}
+              province={province}
+              onChangeProvince={setProvince}
+              district={district}
+              onChangeDistrict={setDistrict}
+              isSubmitting={isSubmitting}
+              errorMsg={intakeError}
+              onSubmit={() => runNavigationRequest({ targetView: 'public-analysis' })}
+              onBackHome={() => handleNavigate('home')}
+            />
+          ))}
+      </main>
 
       {clarificationQuestions && (
         <ClarificationModal
           questions={clarificationQuestions}
           isSubmitting={isSubmitting}
-          onSubmitAnswers={(answers) => runNavigationRequest({ clarifications: answers })}
-          onSkip={() => runNavigationRequest({ skipClarifications: true })}
+          onSubmitAnswers={(answers) =>
+            runNavigationRequest({
+              clarifications: answers,
+              targetView: user ? 'chat' : 'public-analysis',
+            })
+          }
+          onSkip={() =>
+            runNavigationRequest({
+              skipClarifications: true,
+              targetView: user ? 'chat' : 'public-analysis',
+            })
+          }
           onClose={() => setClarificationQuestions(null)}
         />
       )}
