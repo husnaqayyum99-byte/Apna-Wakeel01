@@ -104,9 +104,19 @@ app.post('/api/navigate', optionalAuth, async (req: AuthRequest, res) => {
 
     res.json(result);
   } catch (error: unknown) {
-    console.error('Navigation pipeline error:', error);
-    const errMsg = error instanceof Error ? error.message : 'Unable to process legal navigation request.';
-    res.status(500).json({ error: errMsg });
+    const errObj = error as { status?: number; statusCode?: number; message?: string };
+    const statusCode =
+      typeof errObj?.status === 'number' && errObj.status >= 400 && errObj.status < 600
+        ? errObj.status
+        : typeof errObj?.statusCode === 'number' && errObj.statusCode >= 400 && errObj.statusCode < 600
+          ? errObj.statusCode
+          : 500;
+    const errMsg =
+      error instanceof Error && error.message
+        ? error.message
+        : 'Unable to process legal navigation request.';
+    console.error(`Navigation pipeline error (HTTP ${statusCode}): ${errMsg}`);
+    res.status(statusCode).json({ error: errMsg });
   }
 });
 

@@ -21,9 +21,100 @@ const ai = new GoogleGenAI({
   httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
 });
 
-const MODEL_NAME = 'gemini-4-hydrogen';
+const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_MODEL = 'gemini-4-hydrogen';
 
 let seedPromise: Promise<void> | null = null;
+
+function extractErrorInfo(err: unknown): { status: number; message: string } {
+  const e = err as {
+    status?: number;
+    statusCode?: number;
+    code?: number;
+    message?: string;
+    data$?: { httpMeta?: { response?: { status?: number } }; error?: { message?: string; status?: string } };
+  };
+  const status =
+    e?.status ??
+    e?.statusCode ??
+    e?.data$?.httpMeta?.response?.status ??
+    (e?.message?.startsWith('503') ? 503 : e?.message?.startsWith('429') ? 429 : 500);
+  const rawMessage = e?.data$?.error?.message || e?.message || 'AI service request failed.';
+  const cleanMessage = rawMessage.replace(/^\d{3}\s+/, '').trim();
+  return { status: typeof status === 'number' ? status : 500, message: cleanMessage };
+}
+
+function isRetryableStatus(status: number, message: string): boolean {
+  if (status === 429 || status === 503 || status === 504 || status === 500) return true;
+  return /high demand|unavailable|overloaded|try again later|temporarily/i.test(message);
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function stripJsonFences(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed.startsWith('```')) {
+    return trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  }
+  return trimmed;
+}
+
+async function createJsonInteraction<T>(params: {
+  systemInstruction: string;
+  input: string;
+  schema: Record<string, unknown>;
+  fallbackValue?: string;
+}): Promise<T> {
+  const attempts: Array<{ model: string; delayMs: number }> = [
+    { model: PRIMARY_MODEL, delayMs: 0 },
+    { model: PRIMARY_MODEL, delayMs: 800 },
+    { model: FALLBACK_MODEL, delayMs: 1200 },
+  ];
+
+  let lastErr: { status: number; message: string } | null = null;
+
+  for (const attempt of attempts) {
+    if (attempt.delayMs > 0) await sleep(attempt.delayMs);
+    try {
+      const interaction = await ai.interactions.create({
+        model: attempt.model,
+        system_instruction: params.systemInstruction,
+        input: params.input,
+        store: false,
+        generation_config: {
+          thinking_level: 'low',
+        },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: params.schema,
+        },
+      });
+      const raw = stripJsonFences(interaction.output_text ?? '') || params.fallbackValue || '{}';
+      return JSON.parse(raw) as T;
+    } catch (err) {
+      const info = extractErrorInfo(err);
+      lastErr = info;
+      console.warn(
+        `Gemini interaction failed (${attempt.model}, status ${info.status}): ${info.message}`,
+      );
+      // Do not retry auth, missing-key, or bad-request errors
+      if (!isRetryableStatus(info.status, info.message)) {
+        const fatal = new Error(info.message) as Error & { status?: number };
+        fatal.status = info.status;
+        throw fatal;
+      }
+    }
+  }
+
+  const finalErr = new Error(
+    lastErr?.message || 'Legal analysis service is temporarily busy. Please try again shortly.',
+  ) as Error & { status?: number };
+  finalErr.status = lastErr?.status ?? 503;
+  throw finalErr;
+}
 
 function cosineSimilarity(a: number[], b: number[]): number {
   if (!a.length || !b.length || a.length !== b.length) return 0;
@@ -137,9 +228,8 @@ async function runClassifierAgent(
   province = 'Khyber Pakhtunkhwa',
   district = 'Chitral',
 ): Promise<IntakeClassification> {
-  const interaction = await ai.interactions.create({
-    model: MODEL_NAME,
-    system_instruction:
+  const parsed = await createJsonInteraction<Partial<IntakeClassification>>({
+    systemInstruction:
       'You are the Intake & Domain Classifier Agent for Apna Wakeel (Pakistan & KP civic legal navigation). ' +
       'Classify the user issue into one of the 9 domains: identity_docs, family_marriage, child_protection, harassment_protection, fraud_cybercrime, land_property, inheritance_succession, accidents_traffic, police_fir. ' +
       'Respect the user-selected domain if it clearly aligns, or override only if clearly mismatched. Detect province and district if mentioned in the text, otherwise keep defaults. Assess urgency (Urgent for active danger, missing child, recent assault, or ongoing blackmail; Priority for FIR refusal, eviction, fraud; Routine for certificates/docs).',
@@ -149,26 +239,18 @@ async function runClassifierAgent(
       defaultProvince: province,
       defaultDistrict: district,
     }),
-    store: false,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: {
-        type: 'object',
-        properties: {
-          domain: { type: 'string', enum: VALID_DOMAINS },
-          detectedProvince: { type: 'string' },
-          detectedDistrict: { type: 'string' },
-          urgency: { type: 'string', enum: ['Routine', 'Priority', 'Urgent'] },
-          cleanSummary: { type: 'string' },
-        },
-        required: ['domain', 'detectedProvince', 'detectedDistrict', 'urgency', 'cleanSummary'],
+    schema: {
+      type: 'object',
+      properties: {
+        domain: { type: 'string', enum: VALID_DOMAINS },
+        detectedProvince: { type: 'string' },
+        detectedDistrict: { type: 'string' },
+        urgency: { type: 'string', enum: ['Routine', 'Priority', 'Urgent'] },
+        cleanSummary: { type: 'string' },
       },
+      required: ['domain', 'detectedProvince', 'detectedDistrict', 'urgency', 'cleanSummary'],
     },
   });
-
-  const raw = interaction.output_text?.trim() || '{}';
-  const parsed = JSON.parse(raw) as Partial<IntakeClassification>;
   return {
     domain: VALID_DOMAINS.includes(parsed.domain as LegalDomainId)
       ? (parsed.domain as LegalDomainId)
@@ -186,47 +268,39 @@ async function runClarificationAgent(
   domain: LegalDomainId,
   language: AppLanguage,
 ): Promise<{ needsClarification: boolean; questions: ClarificationQuestion[] }> {
-  const interaction = await ai.interactions.create({
-    model: MODEL_NAME,
-    system_instruction:
+  const parsed = await createJsonInteraction<{
+    needsClarification?: boolean;
+    questions?: ClarificationQuestion[];
+  }>({
+    systemInstruction:
       'You are the Fact-Checking & Clarification Agent for Apna Wakeel. ' +
       'Determine whether critical procedural facts are missing that materially change which Pakistani/KP department or legal step applies (for example: whether police already refused an FIR, whether harassment is workplace vs online vs domestic, whether inheritance is contested or uncontested, whether CNIC is lost vs expired). ' +
       'If the user prompt is already detailed enough to map directly to an authority and steps, set needsClarification to false. ' +
       'If important procedural details are ambiguous, set needsClarification to true and provide 2 to 3 short, practical questions with 2 to 4 quick-pick options each. ' +
       languageInstruction(language),
     input: JSON.stringify({ queryText, domain }),
-    store: false,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: {
-        type: 'object',
-        properties: {
-          needsClarification: { type: 'boolean' },
-          questions: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                id: { type: 'string' },
-                question: { type: 'string' },
-                options: { type: 'array', items: { type: 'string' } },
-                required: { type: 'boolean' },
-              },
-              required: ['id', 'question', 'options', 'required'],
+    fallbackValue: '{"needsClarification":false,"questions":[]}',
+    schema: {
+      type: 'object',
+      properties: {
+        needsClarification: { type: 'boolean' },
+        questions: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              question: { type: 'string' },
+              options: { type: 'array', items: { type: 'string' } },
+              required: { type: 'boolean' },
             },
+            required: ['id', 'question', 'options', 'required'],
           },
         },
-        required: ['needsClarification', 'questions'],
       },
+      required: ['needsClarification', 'questions'],
     },
   });
-
-  const raw = interaction.output_text?.trim() || '{"needsClarification":false,"questions":[]}';
-  const parsed = JSON.parse(raw) as {
-    needsClarification?: boolean;
-    questions?: ClarificationQuestion[];
-  };
 
   return {
     needsClarification: Boolean(parsed.needsClarification && parsed.questions && parsed.questions.length > 0),
@@ -329,9 +403,8 @@ async function runActionPlanGeneratorAgent(params: {
 }): Promise<GeneratedPlanDraft> {
   const { queryText, clarifications, classification, retrievedProvisions, language } = params;
 
-  const interaction = await ai.interactions.create({
-    model: MODEL_NAME,
-    system_instruction:
+  return await createJsonInteraction<GeneratedPlanDraft>({
+    systemInstruction:
       'You are the Action Plan Generator Agent for Apna Wakeel. ' +
       'Provide plain-language legal INFORMATION (explicitly NOT formal legal advice). ' +
       'CRITICAL GROUNDING RULE: Base every department name, step, document, and legal citation STRICTLY on the provided officialProvisions JSON. ' +
@@ -346,98 +419,90 @@ async function runActionPlanGeneratorAgent(params: {
       domain: classification.domain,
       officialProvisions: retrievedProvisions,
     }),
-    store: false,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: {
-        type: 'object',
-        properties: {
-          summaryTitle: { type: 'string' },
-          plainLanguageSummary: { type: 'string' },
-          disclaimer: { type: 'string' },
-          authority: {
+    schema: {
+      type: 'object',
+      properties: {
+        summaryTitle: { type: 'string' },
+        plainLanguageSummary: { type: 'string' },
+        disclaimer: { type: 'string' },
+        authority: {
+          type: 'object',
+          properties: {
+            departmentName: { type: 'string' },
+            officeLevel: { type: 'string' },
+            addressGuidance: { type: 'string' },
+            contactNumber: { type: 'string' },
+            officeHours: { type: 'string' },
+            portalUrl: { type: 'string' },
+          },
+          required: [
+            'departmentName',
+            'officeLevel',
+            'addressGuidance',
+            'contactNumber',
+            'officeHours',
+            'portalUrl',
+          ],
+        },
+        steps: {
+          type: 'array',
+          items: {
             type: 'object',
             properties: {
-              departmentName: { type: 'string' },
-              officeLevel: { type: 'string' },
-              addressGuidance: { type: 'string' },
-              contactNumber: { type: 'string' },
-              officeHours: { type: 'string' },
-              portalUrl: { type: 'string' },
+              stepNumber: { type: 'integer' },
+              title: { type: 'string' },
+              description: { type: 'string' },
+              estimatedTime: { type: 'string' },
+              officeOrPortal: { type: 'string' },
+              citationCodeId: { type: 'string' },
             },
             required: [
-              'departmentName',
-              'officeLevel',
-              'addressGuidance',
-              'contactNumber',
-              'officeHours',
-              'portalUrl',
+              'stepNumber',
+              'title',
+              'description',
+              'estimatedTime',
+              'officeOrPortal',
+              'citationCodeId',
             ],
           },
-          steps: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                stepNumber: { type: 'integer' },
-                title: { type: 'string' },
-                description: { type: 'string' },
-                estimatedTime: { type: 'string' },
-                officeOrPortal: { type: 'string' },
-                citationCodeId: { type: 'string' },
-              },
-              required: [
-                'stepNumber',
-                'title',
-                'description',
-                'estimatedTime',
-                'officeOrPortal',
-                'citationCodeId',
-              ],
+        },
+        documents: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              details: { type: 'string' },
+              mandatory: { type: 'boolean' },
+              sourceCodeId: { type: 'string' },
             },
-          },
-          documents: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                id: { type: 'string' },
-                name: { type: 'string' },
-                details: { type: 'string' },
-                mandatory: { type: 'boolean' },
-                sourceCodeId: { type: 'string' },
-              },
-              required: ['id', 'name', 'details', 'mandatory', 'sourceCodeId'],
-            },
-          },
-          potentialUnverifiedDetails: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                topic: { type: 'string' },
-                reason: { type: 'string' },
-              },
-              required: ['topic', 'reason'],
-            },
+            required: ['id', 'name', 'details', 'mandatory', 'sourceCodeId'],
           },
         },
-        required: [
-          'summaryTitle',
-          'plainLanguageSummary',
-          'disclaimer',
-          'authority',
-          'steps',
-          'documents',
-          'potentialUnverifiedDetails',
-        ],
+        potentialUnverifiedDetails: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              topic: { type: 'string' },
+              reason: { type: 'string' },
+            },
+            required: ['topic', 'reason'],
+          },
+        },
       },
+      required: [
+        'summaryTitle',
+        'plainLanguageSummary',
+        'disclaimer',
+        'authority',
+        'steps',
+        'documents',
+        'potentialUnverifiedDetails',
+      ],
     },
   });
-
-  const raw = interaction.output_text?.trim() || '{}';
-  return JSON.parse(raw) as GeneratedPlanDraft;
 }
 
 // Agent 5: Evidence Verification Agent (cross-checks & strips unbacked claims)
@@ -451,9 +516,12 @@ async function runEvidenceVerificationAgent(params: {
   const provisionMap = new Map(retrievedProvisions.map((p) => [p.codeId, p]));
 
   // Programmatic verification audit + LLM cross-check for subtle unsupported claims
-  const verificationAudit = await ai.interactions.create({
-    model: MODEL_NAME,
-    system_instruction:
+  const audit = await createJsonInteraction<{
+    unverifiedStepNumbers?: number[];
+    unverifiedDocumentIds?: string[];
+    unavailableTopics?: Array<{ topic: string; reason: string }>;
+  }>({
+    systemInstruction:
       'You are the Evidence Verification Agent. Strictly compare the generated legal roadmap against the retrieved officialProvisions. ' +
       'Identify any step index or document id that makes claims NOT supported by the officialProvisions, and flag any missing/unavailable district-specific details (such as exact stamp duty fees, tehsil-specific room numbers, or unverified timelines). ' +
       'Return valid step indices and invalid step indices cleanly. Never approve unbacked legal claims. ' +
@@ -469,38 +537,26 @@ async function runEvidenceVerificationAgent(params: {
         requiredDocuments: p.requiredDocuments,
       })),
     }),
-    store: false,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: {
-        type: 'object',
-        properties: {
-          unverifiedStepNumbers: { type: 'array', items: { type: 'integer' } },
-          unverifiedDocumentIds: { type: 'array', items: { type: 'string' } },
-          unavailableTopics: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                topic: { type: 'string' },
-                reason: { type: 'string' },
-              },
-              required: ['topic', 'reason'],
+    schema: {
+      type: 'object',
+      properties: {
+        unverifiedStepNumbers: { type: 'array', items: { type: 'integer' } },
+        unverifiedDocumentIds: { type: 'array', items: { type: 'string' } },
+        unavailableTopics: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              topic: { type: 'string' },
+              reason: { type: 'string' },
             },
+            required: ['topic', 'reason'],
           },
         },
-        required: ['unverifiedStepNumbers', 'unverifiedDocumentIds', 'unavailableTopics'],
       },
+      required: ['unverifiedStepNumbers', 'unverifiedDocumentIds', 'unavailableTopics'],
     },
   });
-
-  const auditRaw = verificationAudit.output_text?.trim() || '{}';
-  const audit = JSON.parse(auditRaw) as {
-    unverifiedStepNumbers?: number[];
-    unverifiedDocumentIds?: string[];
-    unavailableTopics?: Array<{ topic: string; reason: string }>;
-  };
 
   const unverifiedStepsSet = new Set(audit.unverifiedStepNumbers ?? []);
   const unverifiedDocsSet = new Set(audit.unverifiedDocumentIds ?? []);

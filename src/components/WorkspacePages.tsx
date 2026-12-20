@@ -526,6 +526,7 @@ interface VoiceViewProps {
   transcript: string;
   onChangeTranscript: (val: string) => void;
   isSubmitting: boolean;
+  errorMsg?: string | null;
   onSubmitTranscript: () => void;
 }
 
@@ -534,6 +535,7 @@ export function VoiceView({
   transcript,
   onChangeTranscript,
   isSubmitting,
+  errorMsg,
   onSubmitTranscript,
 }: VoiceViewProps) {
   const [listening, setListening] = useState(false);
@@ -649,6 +651,14 @@ export function VoiceView({
           placeholder="Your spoken concern will appear here..."
           className="w-full resize-y rounded-lg border border-[#d6ccb7] bg-[#faf6ee] p-3 text-sm text-[#1a2620] focus:border-[#184230] focus:outline-none dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6] dark:focus:border-[#c9a76a]"
         />
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+          >
+            {errorMsg}
+          </div>
+        )}
         <button
           type="button"
           onClick={onSubmitTranscript}

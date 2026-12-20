@@ -443,6 +443,7 @@ export default function App() {
               transcript={queryText}
               onChangeTranscript={setQueryText}
               isSubmitting={isSubmitting}
+              errorMsg={intakeError}
               onSubmitTranscript={() => runNavigationRequest({ targetView: 'chat' })}
             />
           )}
