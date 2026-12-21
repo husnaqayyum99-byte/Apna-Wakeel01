@@ -22,6 +22,16 @@ import type {
 import { exportRoadmapPdf } from '../utils/pdfExport.ts';
 import { BrandLogo } from './BrandLogo.tsx';
 
+const PROVINCES = [
+  { value: 'Khyber Pakhtunkhwa', key: 'kp' },
+  { value: 'Islamabad Capital Territory', key: 'ict' },
+  { value: 'Punjab', key: 'punjab' },
+  { value: 'Sindh', key: 'sindh' },
+  { value: 'Balochistan', key: 'balochistan' },
+  { value: 'Gilgit-Baltistan', key: 'gb' },
+  { value: 'Azad Jammu & Kashmir', key: 'ajk' },
+] as const;
+
 /* 1. DASHBOARD VIEW — exact match to reference screenshot 4 */
 interface DashboardViewProps {
   user: User;
@@ -40,18 +50,19 @@ export function DashboardView({
   onOpenConversation,
   onDeleteConversation,
 }: DashboardViewProps) {
-  const displayName = user.displayName || user.email?.split('@')[0] || 'Guest';
+  const { t } = useTranslation();
+  const displayName = user.displayName || user.email?.split('@')[0] || t('workspace.dashboard.guestName');
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-12 sm:px-12 lg:py-16">
       <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#b79662] dark:text-[#c9a76a]">
-        Apna Wakeel
+        {t('brand')}
       </p>
       <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#1a2620] sm:text-4xl dark:text-[#f3efe6]">
-        Welcome, {displayName}
+        {t('workspace.dashboard.welcome', { name: displayName })}
       </h2>
       <p className="mt-2.5 text-sm text-[#536158] dark:text-[#9eb0a5]">
-        Start a new conversation or return to one already open in this session.
+        {t('workspace.dashboard.subtitle')}
       </p>
 
       <button
@@ -60,16 +71,16 @@ export function DashboardView({
         className="mt-6 inline-flex h-10 items-center gap-2 rounded-md bg-[#184230] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#133627] dark:bg-[#2b7a57] dark:hover:bg-[#328c64]"
       >
         <Plus className="h-4 w-4" />
-        <span>Start a conversation</span>
+        <span>{t('workspace.dashboard.startBtn')}</span>
       </button>
 
       <hr className="my-10 border-[#e3dac8] dark:border-[#1e2f26]" />
 
       <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#b79662] dark:text-[#c9a76a]">
-        Apna Wakeel
+        {t('brand')}
       </p>
       <h3 className="mt-1.5 text-xl font-bold text-[#1a2620] dark:text-[#f3efe6]">
-        Recent conversations
+        {t('workspace.dashboard.recentHeading')}
       </h3>
 
       {loading ? (
@@ -83,7 +94,7 @@ export function DashboardView({
         </div>
       ) : conversations.length === 0 ? (
         <p className="mt-4 text-sm text-[#536158] dark:text-[#9eb0a5]">
-          Your conversations will appear here.
+          {t('workspace.dashboard.emptyText')}
         </p>
       ) : (
         <div className="mt-5 space-y-3">
@@ -111,12 +122,12 @@ export function DashboardView({
                   onClick={() => onOpenConversation(item)}
                   className="h-8 rounded-md bg-[#184230] px-3 text-xs font-semibold text-white hover:bg-[#133627] dark:bg-[#2b7a57]"
                 >
-                  Open
+                  {t('workspace.dashboard.openBtn')}
                 </button>
                 <button
                   type="button"
                   onClick={() => onDeleteConversation(item.id)}
-                  aria-label="Delete conversation"
+                  aria-label={t('workspace.dashboard.deleteAria')}
                   className="flex h-8 w-8 items-center justify-center rounded-md border border-[#e3dac8] text-[#536158] hover:border-red-300 hover:text-red-700 dark:border-[#24362c] dark:text-[#9eb0a5]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -231,16 +242,15 @@ export function ChatComposerView({
         </div>
 
         <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.15em] text-[#b79662] dark:text-[#c9a76a]">
-          Apna Wakeel Conversation
+          {t('workspace.chat.eyebrow')}
         </p>
 
         <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#1a2620] sm:text-3xl dark:text-[#f3efe6]">
-          What would you like help navigating?
+          {t('workspace.chat.heading')}
         </h2>
 
         <p className="mt-2.5 max-w-md text-sm leading-relaxed text-[#536158] dark:text-[#9eb0a5]">
-          Describe your legal concern in your own words to receive verified guidance from Pakistan
-          Code, KP Code, NADRA, Police, and Revenue records.
+          {t('workspace.chat.subtitle')}
         </p>
       </div>
 
@@ -259,34 +269,35 @@ export function ChatComposerView({
           <div className="mb-3 grid grid-cols-1 gap-3 rounded-lg border border-[#e3dac8] bg-[#fffdf8] p-4 sm:grid-cols-3 dark:border-[#24362c] dark:bg-[#14211a]">
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-[#536158] dark:text-[#9eb0a5]">
-                Province
+                {t('common.province')}
               </label>
               <select
                 value={province}
                 onChange={(e) => onChangeProvince(e.target.value)}
                 className="h-8 w-full rounded border border-[#d6ccb7] bg-[#faf6ee] px-2 text-xs text-[#1a2620] dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6]"
               >
-                <option>Khyber Pakhtunkhwa</option>
-                <option>Islamabad Capital Territory</option>
-                <option>Punjab</option>
-                <option>Sindh</option>
-                <option>Balochistan</option>
+                {PROVINCES.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {t(`common.provinces.${p.key}`)}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-[#536158] dark:text-[#9eb0a5]">
-                District
+                {t('common.district')}
               </label>
               <input
                 type="text"
                 value={district}
                 onChange={(e) => onChangeDistrict(e.target.value)}
+                placeholder={t('common.districtPlaceholder')}
                 className="h-8 w-full rounded border border-[#d6ccb7] bg-[#faf6ee] px-2 text-xs text-[#1a2620] dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6]"
               />
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-[#536158] dark:text-[#9eb0a5]">
-                Legal Area
+                {t('common.legalArea')}
               </label>
               <select
                 value={selectedDomain ?? ''}
@@ -295,7 +306,7 @@ export function ChatComposerView({
                 }
                 className="h-8 w-full rounded border border-[#d6ccb7] bg-[#faf6ee] px-2 text-xs text-[#1a2620] dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6]"
               >
-                <option value="">Auto-detect</option>
+                <option value="">{t('common.autoDetect')}</option>
                 {DOMAIN_IDS.map((d) => (
                   <option key={d} value={d}>
                     {t(`domains.${d}`)}
@@ -310,8 +321,8 @@ export function ChatComposerView({
           <button
             type="button"
             onClick={() => setShowPicker((v) => !v)}
-            aria-label="Toggle category and location options"
-            title="Category & location"
+            aria-label={t('workspace.chat.toggleOptionsAria')}
+            title={t('workspace.chat.categoryLocationTitle')}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#1a2620] transition-colors hover:bg-[#f2ece0] dark:text-[#e6ece8] dark:hover:bg-[#1f3127]"
           >
             <Plus className="h-4 w-4" />
@@ -327,7 +338,7 @@ export function ChatComposerView({
                 if (queryText.trim().length >= 4 && !isSubmitting) onSubmit();
               }
             }}
-            placeholder="Describe your concern..."
+            placeholder={t('workspace.chat.placeholder')}
             className="max-h-36 min-h-[40px] flex-1 resize-y bg-transparent px-1 py-2 text-sm text-[#1a2620] placeholder:text-[#6e7d74] focus:outline-none dark:text-[#f3efe6] dark:placeholder:text-[#86998d]"
           />
 
@@ -335,8 +346,8 @@ export function ChatComposerView({
             <button
               type="button"
               onClick={toggleMic}
-              aria-label={listening ? 'Stop voice input' : 'Start voice input'}
-              title={listening ? 'Listening...' : 'Speak'}
+              aria-label={listening ? t('workspace.chat.voiceStopAria') : t('workspace.chat.voiceStartAria')}
+              title={listening ? t('workspace.chat.voiceStop') : t('workspace.chat.voiceStart')}
               className={`flex h-10 w-10 items-center justify-center rounded-lg border transition-colors ${
                 listening
                   ? 'border-[#b79662] bg-[#f5ecd9] text-[#5c2f1e]'
@@ -351,27 +362,27 @@ export function ChatComposerView({
               onClick={onOpenVoice}
               className="hidden h-10 items-center rounded-lg border border-[#e3dac8] bg-[#f5efe2] px-3.5 text-xs font-semibold text-[#1a2620] transition-colors hover:bg-[#ebe3d2] sm:inline-flex dark:border-[#2a3f33] dark:bg-[#1d2e25] dark:text-[#e6ece8] dark:hover:bg-[#274033]"
             >
-              Voice chat
+              {t('workspace.chat.voiceChat')}
             </button>
 
             <button
               type="button"
               onClick={onSubmit}
               disabled={isSubmitting || queryText.trim().length < 4}
-              aria-label="Send concern"
+              aria-label={t('workspace.chat.sendAria')}
               className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#e3dac8] bg-[#f5efe2] text-[#184230] transition-colors hover:bg-[#184230] hover:text-white disabled:opacity-45 dark:border-[#2a3f33] dark:bg-[#2b7a57] dark:text-white dark:hover:bg-[#328c64]"
             >
               {isSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Send className="h-4 w-4" />
+                <Send className="h-4 w-4 rtl:-scale-x-100" />
               )}
             </button>
           </div>
         </div>
 
         <p className="mt-2.5 text-center text-[11px] text-[#536158] dark:text-[#8fa397]">
-          Do not include passwords, bank details, or other sensitive credentials.
+          {t('workspace.chat.safetyNote')}
         </p>
       </div>
     </div>
@@ -394,34 +405,35 @@ export function DocumentsView({
   onOpenRoadmap,
   onStartNew,
 }: DocumentsViewProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="mx-auto max-w-4xl px-6 py-10 sm:px-10">
       <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#b79662] dark:text-[#c9a76a]">
-        Apna Wakeel
+        {t('brand')}
       </p>
       <h2 className="mt-1.5 text-2xl font-extrabold text-[#1a2620] sm:text-3xl dark:text-[#f3efe6]">
-        Required Documents
+        {t('workspace.documents.title')}
       </h2>
       <p className="mt-2 text-sm text-[#536158] dark:text-[#9eb0a5]">
-        Track paperwork checklists across all your saved roadmaps and export offline PDF action
-        plans.
+        {t('workspace.documents.subtitle')}
       </p>
 
       {conversations.length === 0 ? (
         <div className="mt-8 rounded-xl border border-[#e3dac8] bg-[#fffdf8] p-10 text-center dark:border-[#24362c] dark:bg-[#14211a]">
           <FileText className="mx-auto h-8 w-8 text-[#b79662] dark:text-[#c9a76a]" />
           <p className="mt-3 text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">
-            No document checklists yet
+            {t('workspace.documents.emptyTitle')}
           </p>
           <p className="mt-1 text-xs text-[#536158] dark:text-[#9eb0a5]">
-            Start a conversation to generate a verified paperwork checklist for your legal issue.
+            {t('workspace.documents.emptyBody')}
           </p>
           <button
             type="button"
             onClick={onStartNew}
             className="mt-5 h-9 rounded-md bg-[#184230] px-4 text-xs font-semibold text-white dark:bg-[#2b7a57]"
           >
-            Start a conversation
+            {t('workspace.documents.startBtn')}
           </button>
         </div>
       ) : (
@@ -440,7 +452,8 @@ export function DocumentsView({
                       {rec.title}
                     </h3>
                     <p className="mt-0.5 text-xs text-[#536158] dark:text-[#9eb0a5]">
-                      {rec.district} · {checked.length}/{docs.length} ready
+                      {rec.district} · <span className="font-tabular">{checked.length}/{docs.length}</span>{' '}
+                      {t('workspace.documents.readySuffix')}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -449,7 +462,7 @@ export function DocumentsView({
                       onClick={() => onOpenRoadmap(rec)}
                       className="h-8 rounded-md border border-[#d6ccb7] px-3 text-xs font-semibold text-[#1a2620] hover:bg-[#f2ece0] dark:border-[#2e4337] dark:text-[#f3efe6] dark:hover:bg-[#1f3228]"
                     >
-                      Open roadmap
+                      {t('workspace.documents.openRoadmap')}
                     </button>
                     <button
                       type="button"
@@ -464,7 +477,7 @@ export function DocumentsView({
                       className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#184230] px-3 text-xs font-semibold text-white dark:bg-[#2b7a57]"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      <span>PDF</span>
+                      <span>{t('workspace.documents.pdfBtn')}</span>
                     </button>
                   </div>
                 </div>
@@ -538,8 +551,9 @@ export function VoiceView({
   errorMsg,
   onSubmitTranscript,
 }: VoiceViewProps) {
+  const { t } = useTranslation();
   const [listening, setListening] = useState(false);
-  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [unsupported, setUnsupported] = useState(false);
   const recRef = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => {
@@ -547,7 +561,7 @@ export function VoiceView({
   }, []);
 
   const toggleListening = () => {
-    setVoiceNote(null);
+    setUnsupported(false);
     if (listening) {
       recRef.current?.stop();
       setListening(false);
@@ -582,7 +596,7 @@ export function VoiceView({
     };
     const Rec = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Rec) {
-      setVoiceNote('Speech recognition is not supported in this browser. You can type below instead.');
+      setUnsupported(true);
       return;
     }
 
@@ -609,20 +623,19 @@ export function VoiceView({
     <div className="mx-auto flex max-w-2xl flex-col items-center px-6 py-14 text-center sm:px-10">
       <BrandLogo className="h-20 w-20 border border-[#e3dac8] shadow-sm dark:border-[#24362c]" />
       <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.15em] text-[#b79662] dark:text-[#c9a76a]">
-        Voice Legal Intake
+        {t('workspace.voice.eyebrow')}
       </p>
       <h2 className="mt-2 text-2xl font-extrabold text-[#1a2620] sm:text-3xl dark:text-[#f3efe6]">
-        Speak your concern in Urdu or English
+        {t('workspace.voice.title')}
       </h2>
       <p className="mt-2 max-w-md text-sm text-[#536158] dark:text-[#9eb0a5]">
-        Tap the microphone to dictate what happened. Review or edit your transcript, then run the
-        same verified legal navigation checks.
+        {t('workspace.voice.subtitle')}
       </p>
 
       <button
         type="button"
         onClick={toggleListening}
-        aria-label={listening ? 'Stop recording' : 'Start recording'}
+        aria-label={listening ? t('workspace.voice.stopAria') : t('workspace.voice.startAria')}
         className={`mt-8 flex h-24 w-24 items-center justify-center rounded-full border-4 transition-transform active:scale-95 ${
           listening
             ? 'border-[#c9a76a] bg-[#5c2f1e] text-white'
@@ -633,22 +646,24 @@ export function VoiceView({
       </button>
 
       <p className="mt-3 text-xs font-semibold text-[#536158] dark:text-[#9eb0a5]">
-        {listening ? 'Listening... tap again to stop' : 'Tap microphone to start'}
+        {listening ? t('workspace.voice.listening') : t('workspace.voice.tapToStart')}
       </p>
 
-      {voiceNote && (
-        <p className="mt-3 text-xs font-medium text-[#5c2f1e] dark:text-[#c9a76a]">{voiceNote}</p>
+      {unsupported && (
+        <p className="mt-3 text-xs font-medium text-[#5c2f1e] dark:text-[#c9a76a]">
+          {t('workspace.voice.unsupported')}
+        </p>
       )}
 
       <div className="mt-7 w-full rounded-xl border border-[#e3dac8] bg-[#fffdf8] p-5 text-start dark:border-[#24362c] dark:bg-[#14211a]">
         <label className="mb-2 block text-xs font-bold text-[#1a2620] dark:text-[#f3efe6]">
-          Transcript
+          {t('workspace.voice.transcriptLabel')}
         </label>
         <textarea
           rows={4}
           value={transcript}
           onChange={(e) => onChangeTranscript(e.target.value)}
-          placeholder="Your spoken concern will appear here..."
+          placeholder={t('workspace.voice.transcriptPlaceholder')}
           className="w-full resize-y rounded-lg border border-[#d6ccb7] bg-[#faf6ee] p-3 text-sm text-[#1a2620] focus:border-[#184230] focus:outline-none dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6] dark:focus:border-[#c9a76a]"
         />
         {errorMsg && (
@@ -666,7 +681,7 @@ export function VoiceView({
           className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#184230] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#133627] disabled:opacity-50 dark:bg-[#2b7a57]"
         >
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin text-[#c9a76a]" />}
-          <span>Get evidence-backed guidance</span>
+          <span>{isSubmitting ? t('common.analyzing') : t('workspace.voice.submitBtn')}</span>
         </button>
       </div>
     </div>
@@ -697,22 +712,26 @@ export function SettingsView({
   district,
   onChangeDistrict,
 }: SettingsViewProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="mx-auto max-w-3xl px-6 py-10 sm:px-10">
       <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#b79662] dark:text-[#c9a76a]">
-        Apna Wakeel
+        {t('brand')}
       </p>
       <h2 className="mt-1.5 text-2xl font-extrabold text-[#1a2620] sm:text-3xl dark:text-[#f3efe6]">
-        Settings
+        {t('workspace.settings.title')}
       </h2>
       <p className="mt-2 text-sm text-[#536158] dark:text-[#9eb0a5]">
-        Manage appearance, language script, and default jurisdiction for legal navigation.
+        {t('workspace.settings.subtitle')}
       </p>
 
       <div className="mt-8 space-y-6">
         {/* Theme */}
         <section className="rounded-xl border border-[#e3dac8] bg-[#fffdf8] p-6 dark:border-[#24362c] dark:bg-[#14211a]">
-          <h3 className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">Appearance</h3>
+          <h3 className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">
+            {t('workspace.settings.appearance')}
+          </h3>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
@@ -725,8 +744,8 @@ export function SettingsView({
             >
               <Sun className="h-4 w-4 text-[#b79662]" />
               <div>
-                <p className="text-xs font-bold">Light theme</p>
-                <p className="text-[11px] opacity-80">Cream parchment &amp; forest green</p>
+                <p className="text-xs font-bold">{t('workspace.settings.lightTitle')}</p>
+                <p className="text-[11px] opacity-80">{t('workspace.settings.lightDesc')}</p>
               </div>
             </button>
 
@@ -741,8 +760,8 @@ export function SettingsView({
             >
               <Moon className="h-4 w-4 text-[#c9a76a]" />
               <div>
-                <p className="text-xs font-bold">Dark theme</p>
-                <p className="text-[11px] opacity-80">Deep forest night &amp; brass</p>
+                <p className="text-xs font-bold">{t('workspace.settings.darkTitle')}</p>
+                <p className="text-[11px] opacity-80">{t('workspace.settings.darkDesc')}</p>
               </div>
             </button>
           </div>
@@ -750,18 +769,21 @@ export function SettingsView({
 
         {/* Language */}
         <section className="rounded-xl border border-[#e3dac8] bg-[#fffdf8] p-6 dark:border-[#24362c] dark:bg-[#14211a]">
-          <h3 className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">Language &amp; Script</h3>
+          <h3 className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">
+            {t('workspace.settings.languageTitle')}
+          </h3>
           <div className="mt-4 flex flex-wrap gap-2">
             {(
               [
-                { id: 'en', label: 'English (LTR)' },
-                { id: 'ur', label: 'Urdu (اردو · RTL)' },
-                { id: 'roman', label: 'Roman Urdu' },
+                { id: 'en', label: t('workspace.settings.langEn'), dir: 'ltr' },
+                { id: 'ur', label: t('workspace.settings.langUr'), dir: 'rtl' },
+                { id: 'roman', label: t('workspace.settings.langRoman'), dir: 'ltr' },
               ] as const
             ).map((opt) => (
               <button
                 key={opt.id}
                 type="button"
+                dir={opt.dir}
                 onClick={() => onChangeLanguage(opt.id)}
                 className={`h-9 rounded-md border px-4 text-xs font-semibold transition-colors ${
                   language === opt.id
@@ -777,29 +799,29 @@ export function SettingsView({
 
         {/* Default Jurisdiction */}
         <section className="rounded-xl border border-[#e3dac8] bg-[#fffdf8] p-6 dark:border-[#24362c] dark:bg-[#14211a]">
-          <h3 className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">Default Jurisdiction</h3>
+          <h3 className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">
+            {t('workspace.settings.jurisdictionTitle')}
+          </h3>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[#536158] dark:text-[#9eb0a5]">
-                Province / Region
+                {t('workspace.settings.provinceLabel')}
               </label>
               <select
                 value={province}
                 onChange={(e) => onChangeProvince(e.target.value)}
                 className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#faf6ee] px-3 text-sm text-[#1a2620] dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6]"
               >
-                <option>Khyber Pakhtunkhwa</option>
-                <option>Islamabad Capital Territory</option>
-                <option>Punjab</option>
-                <option>Sindh</option>
-                <option>Balochistan</option>
-                <option>Gilgit-Baltistan</option>
-                <option>Azad Jammu &amp; Kashmir</option>
+                {PROVINCES.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {t(`common.provinces.${p.key}`)}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[#536158] dark:text-[#9eb0a5]">
-                District
+                {t('workspace.settings.districtLabel')}
               </label>
               <input
                 type="text"
@@ -813,17 +835,21 @@ export function SettingsView({
 
         {/* Account Info */}
         <section className="rounded-xl border border-[#e3dac8] bg-[#fffdf8] p-6 dark:border-[#24362c] dark:bg-[#14211a]">
-          <h3 className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">Account</h3>
+          <h3 className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">
+            {t('workspace.settings.accountTitle')}
+          </h3>
           <dl className="mt-3 space-y-2 text-xs">
             <div className="flex justify-between gap-4 border-b border-[#e3dac8] pb-2 dark:border-[#24362c]">
-              <dt className="text-[#536158] dark:text-[#9eb0a5]">Name</dt>
+              <dt className="text-[#536158] dark:text-[#9eb0a5]">{t('workspace.settings.nameLabel')}</dt>
               <dd className="font-semibold text-[#1a2620] dark:text-[#f3efe6]">
                 {user.displayName || '—'}
               </dd>
             </div>
             <div className="flex justify-between gap-4 pt-1">
-              <dt className="text-[#536158] dark:text-[#9eb0a5]">Email</dt>
-              <dd className="font-semibold text-[#1a2620] dark:text-[#f3efe6]">{user.email}</dd>
+              <dt className="text-[#536158] dark:text-[#9eb0a5]">{t('workspace.settings.emailLabel')}</dt>
+              <dd className="font-semibold text-[#1a2620] dark:text-[#f3efe6]" dir="ltr">
+                {user.email}
+              </dd>
             </div>
           </dl>
         </section>

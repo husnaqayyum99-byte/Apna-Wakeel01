@@ -1,4 +1,5 @@
 import { Moon, Sun } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { AppLanguage } from '../types/legal.ts';
 
 interface ThemeLangControlsProps {
@@ -16,12 +17,13 @@ export function ThemeLangControls({
   onToggleTheme,
   variant = 'surface',
 }: ThemeLangControlsProps) {
+  const { t } = useTranslation();
   const isTopDark = variant === 'topbar-dark';
 
-  const langOptions: Array<{ id: AppLanguage; label: string }> = [
-    { id: 'en', label: 'English' },
-    { id: 'ur', label: 'Urdu' },
-    { id: 'roman', label: 'Roman Urdu' },
+  const langOptions: Array<{ id: AppLanguage; label: string; dir?: 'ltr' | 'rtl' }> = [
+    { id: 'en', label: 'English', dir: 'ltr' },
+    { id: 'ur', label: 'اردو', dir: 'rtl' },
+    { id: 'roman', label: 'Roman Urdu', dir: 'ltr' },
   ];
 
   return (
@@ -29,7 +31,8 @@ export function ThemeLangControls({
       {/* Segmented Language Selector */}
       <div
         role="group"
-        aria-label="Language selector"
+        dir="ltr"
+        aria-label={t('common.languageSelector')}
         className={`flex items-center overflow-hidden rounded-md border ${
           isTopDark
             ? 'border-[#335a47] bg-[#0b2419]/60'
@@ -42,8 +45,12 @@ export function ThemeLangControls({
             <button
               key={opt.id}
               type="button"
+              dir={opt.dir}
               onClick={() => onChangeLanguage(opt.id)}
+              aria-pressed={active}
               className={`whitespace-nowrap px-3 py-1 text-xs font-semibold transition-colors ${
+                opt.id === 'ur' ? 'font-[var(--font-urdu)] text-[13px]' : ''
+              } ${
                 active
                   ? isTopDark
                     ? 'bg-[#c9a76a] text-[#14211a]'
@@ -62,7 +69,8 @@ export function ThemeLangControls({
       {/* Sun / Moon Pill Theme Toggle */}
       <div
         role="group"
-        aria-label="Theme switcher"
+        dir="ltr"
+        aria-label={t('common.themeSwitcher')}
         className={`flex items-center rounded-full border p-0.5 ${
           isTopDark
             ? 'border-[#335a47] bg-[#0b2419]/70'
@@ -72,8 +80,8 @@ export function ThemeLangControls({
         <button
           type="button"
           onClick={() => onToggleTheme('light')}
-          aria-label="Light mode"
-          title="Light mode"
+          aria-label={t('common.lightMode')}
+          title={t('common.lightMode')}
           className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
             theme === 'light'
               ? isTopDark
@@ -89,8 +97,8 @@ export function ThemeLangControls({
         <button
           type="button"
           onClick={() => onToggleTheme('dark')}
-          aria-label="Dark mode"
-          title="Dark mode"
+          aria-label={t('common.darkMode')}
+          title={t('common.darkMode')}
           className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
             theme === 'dark'
               ? 'bg-[#2b7a57] text-[#fffdf8]'

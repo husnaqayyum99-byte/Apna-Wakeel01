@@ -57,7 +57,7 @@ export function LegalAidDirectoryModal({ contacts, onClose }: LegalAidDirectoryM
                     : 'text-[#536158] hover:text-[#1a2620] dark:text-[#9eb0a5] dark:hover:text-white'
                 }`}
               >
-                {tab}
+                {t(`directory.filters.${tab}`)}
               </button>
             ))}
           </div>
@@ -74,7 +74,7 @@ export function LegalAidDirectoryModal({ contacts, onClose }: LegalAidDirectoryM
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#536158] dark:text-[#9eb0a5]">
                     <span className="font-bold text-[#b79662] dark:text-[#c9a76a]">
-                      {aid.category}
+                      {t(`directory.filters.${aid.category}`, aid.category)}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{aid.coverage}</span>

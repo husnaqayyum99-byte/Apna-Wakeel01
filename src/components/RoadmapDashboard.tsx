@@ -84,7 +84,7 @@ export function RoadmapDashboard({
           onClick={onBackToIntake}
           className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-[#d6ccb7] bg-[#fffdf8] px-3.5 text-xs font-semibold text-[#1a2620] transition-colors hover:bg-[#f2ece0] dark:border-[#24362c] dark:bg-[#14211a] dark:text-[#f3efe6] dark:hover:bg-[#1f3127]"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
           <span>{t('roadmap.backBtn')}</span>
         </button>
 
@@ -133,7 +133,7 @@ export function RoadmapDashboard({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#536158] dark:text-[#9eb0a5]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-[#1a2620] dark:text-[#f3efe6]">
-              {roadmap.domainLabel}
+              {t(`domains.${roadmap.domain}`, roadmap.domainLabel)}
             </span>
             <span aria-hidden="true">·</span>
             <span>{roadmap.jurisdiction}</span>
@@ -186,7 +186,7 @@ export function RoadmapDashboard({
                       <button
                         type="button"
                         onClick={() => onToggleStep(step.stepNumber)}
-                        aria-label={`Mark step ${step.stepNumber} complete`}
+                        aria-label={t('roadmap.stepCompleteAria', { num: step.stepNumber })}
                         className={`font-tabular mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border text-xs font-bold transition-colors ${
                           isDone
                             ? 'border-[#184230] bg-[#184230] text-white dark:border-[#2b7a57] dark:bg-[#2b7a57]'
@@ -213,8 +213,8 @@ export function RoadmapDashboard({
                           </h3>
                           <VerificationTag
                             status={step.verificationStatus}
-                            verifiedText="Verified"
-                            unavailableText="Unavailable"
+                            verifiedText={t('common.verified')}
+                            unavailableText={t('common.unavailable')}
                           />
                         </div>
 
@@ -284,8 +284,8 @@ export function RoadmapDashboard({
                     </div>
                     <VerificationTag
                       status={cite.verificationStatus}
-                      verifiedText="Verified"
-                      unavailableText="Unavailable"
+                      verifiedText={t('common.verified')}
+                      unavailableText={t('common.unavailable')}
                     />
                   </div>
 
@@ -300,14 +300,16 @@ export function RoadmapDashboard({
                   </p>
 
                   <div className="mt-2 flex items-center justify-between text-xs text-[#536158] dark:text-[#9eb0a5]">
-                    <span className="font-tabular">Checked: {cite.verifiedDate}</span>
+                    <span className="font-tabular">
+                      {t('common.checked')}: {cite.verifiedDate}
+                    </span>
                     <a
                       href={cite.officialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 font-semibold text-[#184230] hover:underline dark:text-[#c9a76a]"
                     >
-                      <span>Official Source</span>
+                      <span>{t('common.officialSource')}</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   </div>
@@ -318,7 +320,7 @@ export function RoadmapDashboard({
 
           {/* Unavailable / Unverified Notice Panel */}
           {roadmap.unavailableClaims.length > 0 && (
-            <section className="rounded-xl border border-[#dfd5c1] border-l-[3px] border-l-[#b79662] bg-[#f5ecd9]/55 p-5 dark:border-[#3c3422] dark:border-l-[#c9a76a] dark:bg-[#1b1a14]">
+            <section className="rounded-xl border border-[#dfd5c1] border-s-[3px] border-s-[#b79662] bg-[#f5ecd9]/55 p-5 dark:border-[#3c3422] dark:border-s-[#c9a76a] dark:bg-[#1b1a14]">
               <div className="mb-3 flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-[#b79662] dark:text-[#c9a76a]" />
                 <h2 className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">
@@ -332,7 +334,7 @@ export function RoadmapDashboard({
                     className="text-xs leading-relaxed text-[#33423a] dark:text-[#dce5df]"
                   >
                     <span className="font-bold text-[#5c2f1e] dark:text-[#c9a76a]">
-                      [{item.status}] {item.topic}:
+                      [{item.status === 'Unavailable' ? t('common.unavailable') : item.status}] {item.topic}:
                     </span>{' '}
                     {item.reason}
                   </li>
@@ -352,8 +354,8 @@ export function RoadmapDashboard({
               </h2>
               <VerificationTag
                 status={roadmap.authority.verificationStatus}
-                verifiedText="Verified"
-                unavailableText="Unavailable"
+                verifiedText={t('common.verified')}
+                unavailableText={t('common.unavailable')}
               />
             </div>
 
@@ -514,7 +516,7 @@ export function RoadmapDashboard({
                       ) : (
                         <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#5c2f1e] dark:text-[#c9a76a]">
                           <MapPin className="h-3 w-3" />
-                          <span>In-person</span>
+                          <span>{t('common.inPerson')}</span>
                         </span>
                       )}
                     </div>

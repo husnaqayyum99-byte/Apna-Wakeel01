@@ -2,6 +2,15 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import type { AppLanguage, LegalDomainId } from '../types/legal.ts';
 
+const LANG_STORAGE_KEY = 'aw-language';
+
+export function getInitialLanguage(): AppLanguage {
+  if (typeof window === 'undefined') return 'en';
+  const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
+  if (stored === 'ur' || stored === 'roman' || stored === 'en') return stored;
+  return 'en';
+}
+
 const resources = {
   en: {
     translation: {
@@ -9,13 +18,250 @@ const resources = {
       tagline: "Tell us what happened. We'll tell you what to do next.",
       heroSubtitle:
         'Plain-language civic legal navigation for Khyber Pakhtunkhwa and Pakistan, cross-checked against Pakistan Code, KP Code, NADRA, Police, and Revenue records.',
+      common: {
+        close: 'Close',
+        open: 'Open',
+        delete: 'Delete',
+        verified: 'Verified',
+        unavailable: 'Unavailable',
+        inPerson: 'In-person',
+        checked: 'Checked',
+        officialSource: 'Official Source',
+        autoDetect: 'Auto-detect',
+        province: 'Province',
+        provinceRegion: 'Province / Region',
+        district: 'District',
+        districtPlaceholder: 'Chitral (Lower & Upper)',
+        categoryOptional: 'Category (optional)',
+        legalArea: 'Legal Area',
+        analyzing: 'Analyzing...',
+        lightMode: 'Light mode',
+        darkMode: 'Dark mode',
+        languageSelector: 'Language selector',
+        themeSwitcher: 'Theme switcher',
+        toggleMenu: 'Toggle navigation menu',
+        openMenu: 'Open menu',
+        closeSidebar: 'Close sidebar',
+        closeDrawer: 'Close navigation drawer',
+        provinces: {
+          kp: 'Khyber Pakhtunkhwa',
+          ict: 'Islamabad Capital Territory',
+          punjab: 'Punjab',
+          sindh: 'Sindh',
+          balochistan: 'Balochistan',
+          gb: 'Gilgit-Baltistan',
+          ajk: 'Azad Jammu & Kashmir',
+        },
+      },
+      header: {
+        utilityText: 'Legal information and navigation support for everyone',
+        subtitle: 'Legal navigation platform',
+        howItWorks: 'How It Works',
+        about: 'About',
+        dashboard: 'Dashboard',
+        logIn: 'Log in',
+        startNow: 'Start Now',
+      },
+      home: {
+        eyebrow: 'Legal Navigation Platform',
+        titleLine1: 'Your Legal Problem.',
+        titleLine2: 'Your Legal Path.',
+        subtitle:
+          'Describe your issue. Explore possible next steps and official-source references, with clear limits when sources are unavailable.',
+        startNow: 'Start Now',
+        howItWorks: 'How It Works',
+        exploreGuidance: 'Explore legal guidance',
+        whatYouGet: 'What You Get',
+        items: {
+          legalArea: 'Legal area',
+          whoToContact: 'Who to contact',
+          procedure: 'Procedure',
+          documents: 'Documents to prepare',
+          evidence: 'Evidence that can help',
+          actionPlan: 'Your action plan',
+        },
+        howItWorksEyebrow: 'How It Works',
+        howItWorksHeading: 'Calm, structured guidance from problem to next step',
+        directoryBtn: 'Emergency & Legal Aid Directory',
+        steps: {
+          s1Title: 'Describe what happened',
+          s1Desc:
+            'Write or speak in English, Urdu, or Roman Urdu. Share only what is comfortable—no passwords or sensitive bank details.',
+          s2Title: 'Verified against official codes',
+          s2Desc:
+            'Our navigation engine cross-checks Pakistan Code, KP Code, NADRA, Police, and Revenue records, labeling unverified details clearly as Unavailable.',
+          s3Title: 'Receive a clear action plan',
+          s3Desc:
+            'See the exact office to contact, step-by-step procedures, document checklists, free legal aid, and download an offline PDF copy.',
+        },
+        aboutHeading: 'About Apna Wakeel',
+        aboutP1:
+          'Legal problems are stressful, and the system can feel confusing. Apna Wakeel is built to make the first step easier: understanding what you are dealing with and where to go.',
+        aboutP2:
+          'We give general information, not legal advice. For important decisions, please speak with a qualified lawyer. We will also point you to free legal aid when it may be available.',
+        footerText:
+          'gives legal information to help you get started. It is not a substitute for a lawyer.',
+        footerLegalAid: 'Free Legal Aid',
+        footerPublicAnalysis: 'Public Analysis',
+      },
+      auth: {
+        signIn: 'Sign in',
+        signOut: 'Sign out',
+        signInToSave: 'Sign in with Google to save roadmaps across devices',
+        savedSuccess: 'Saved to your account',
+        eyebrow: 'Apna Wakeel Account',
+        welcomeBack: 'Welcome back',
+        forgotTitle: 'Forgot password',
+        resetTitle: 'Reset password',
+        loginSubtitle:
+          'Sign in to access your saved conversations, documents, and action plans.',
+        forgotSubtitle: 'Enter your email address to request a recovery link.',
+        resetSubtitle: 'Choose a new strong password for your Apna Wakeel account.',
+        continueGoogle: 'Continue with Google',
+        signingIn: 'Signing in...',
+        or: 'or',
+        emailLabel: 'Email address',
+        emailPlaceholder: 'name@example.com',
+        passwordLabel: 'Password',
+        newPasswordLabel: 'New password',
+        confirmPasswordLabel: 'Confirm new password',
+        forgotLink: 'Forgot password?',
+        togglePassword: 'Toggle password visibility',
+        loginEmailBtn: 'Log in with email',
+        sendResetBtn: 'Send reset instructions',
+        updatePasswordBtn: 'Update password',
+        exploreWithoutAccount: 'Explore without an account',
+        resetPasswordLink: 'Reset password',
+        backToLogin: 'Back to log in',
+        notices: {
+          googleFailed: 'Sign-in was cancelled or failed. Please try again.',
+          loginNotice:
+            'This deployment uses Google Sign-In via Firebase Authentication. Please click "Continue with Google" above to access your saved workspace.',
+          emailRequired: 'Please enter your email address first.',
+          forgotNotice:
+            'Password reset emails require the Email/Password sign-in provider to be enabled in Firebase Console. Right now, sign in securely using Google Sign-In.',
+          passwordShort: 'Please enter a password of at least 8 characters.',
+          passwordMismatch: 'Passwords do not match.',
+          resetNotice:
+            'Password updates apply to Email/Password accounts. In this deployment, your account is managed through Google Sign-In.',
+        },
+      },
+      publicAnalysis: {
+        eyebrow: 'Evidence-Led Public Information',
+        title: 'Explore your legal path',
+        subtitle:
+          'Describe what happened. We will use the same legal research and evidence checks as authenticated case analysis.',
+        privacyNotice:
+          'This public analysis is not saved to an account. Do not include passwords, financial details, or unnecessary identifying information.',
+        fieldLabel: 'Describe your legal problem',
+        showOptions: 'Optional: set district or category',
+        hideOptions: 'Hide location & category',
+        placeholder:
+          'Explain what happened and where. Include only details you are comfortable sharing.',
+        charHint: 'Write in English, Urdu, or Roman Urdu. Maximum 8,000 characters.',
+        submitBtn: 'Get evidence-backed guidance',
+        backHome: 'Back to home',
+      },
+      workspace: {
+        sidebar: {
+          newChat: 'New chat',
+          searchChats: 'Search chats',
+          noConversations: 'Your conversations will appear here.',
+          logOut: 'Log out',
+          dashboard: 'Dashboard',
+          chat: 'Chat',
+          documents: 'Documents',
+          voice: 'Voice',
+          settings: 'Settings',
+        },
+        header: {
+          dashboard: 'Dashboard',
+          newChat: 'New chat',
+          documents: 'Documents',
+          voice: 'Voice',
+          settings: 'Settings',
+        },
+        dashboard: {
+          welcome: 'Welcome, {{name}}',
+          subtitle: 'Start a new conversation or return to one already open in this session.',
+          startBtn: 'Start a conversation',
+          recentHeading: 'Recent conversations',
+          emptyText: 'Your conversations will appear here.',
+          openBtn: 'Open',
+          deleteAria: 'Delete conversation',
+          guestName: 'Guest',
+        },
+        chat: {
+          eyebrow: 'Apna Wakeel Conversation',
+          heading: 'What would you like help navigating?',
+          subtitle:
+            'Describe your legal concern in your own words to receive verified guidance from Pakistan Code, KP Code, NADRA, Police, and Revenue records.',
+          placeholder: 'Describe your concern...',
+          toggleOptionsAria: 'Toggle category and location options',
+          categoryLocationTitle: 'Category & location',
+          voiceStart: 'Speak',
+          voiceStop: 'Listening...',
+          voiceStartAria: 'Start voice input',
+          voiceStopAria: 'Stop voice input',
+          voiceChat: 'Voice chat',
+          sendAria: 'Send concern',
+          safetyNote: 'Do not include passwords, bank details, or other sensitive credentials.',
+        },
+        documents: {
+          title: 'Required Documents',
+          subtitle:
+            'Track paperwork checklists across all your saved roadmaps and export offline PDF action plans.',
+          emptyTitle: 'No document checklists yet',
+          emptyBody:
+            'Start a conversation to generate a verified paperwork checklist for your legal issue.',
+          startBtn: 'Start a conversation',
+          readySuffix: 'ready',
+          openRoadmap: 'Open roadmap',
+          pdfBtn: 'PDF',
+        },
+        voice: {
+          eyebrow: 'Voice Legal Intake',
+          title: 'Speak your concern in Urdu or English',
+          subtitle:
+            'Tap the microphone to dictate what happened. Review or edit your transcript, then run the same verified legal navigation checks.',
+          startAria: 'Start recording',
+          stopAria: 'Stop recording',
+          tapToStart: 'Tap microphone to start',
+          listening: 'Listening... tap again to stop',
+          unsupported:
+            'Speech recognition is not supported in this browser. You can type below instead.',
+          transcriptLabel: 'Transcript',
+          transcriptPlaceholder: 'Your spoken concern will appear here...',
+          submitBtn: 'Get evidence-backed guidance',
+        },
+        settings: {
+          title: 'Settings',
+          subtitle:
+            'Manage appearance, language script, and default jurisdiction for legal navigation.',
+          appearance: 'Appearance',
+          lightTitle: 'Light theme',
+          lightDesc: 'Cream parchment & forest green',
+          darkTitle: 'Dark theme',
+          darkDesc: 'Deep forest night & brass',
+          languageTitle: 'Language & Script',
+          langEn: 'English (LTR)',
+          langUr: 'Urdu (اردو · RTL)',
+          langRoman: 'Roman Urdu',
+          jurisdictionTitle: 'Default Jurisdiction',
+          provinceLabel: 'Province / Region',
+          districtLabel: 'District',
+          accountTitle: 'Account',
+          nameLabel: 'Name',
+          emailLabel: 'Email',
+        },
+      },
       nav: {
         navigate: 'Navigate',
         categories: 'Categories',
         saved: 'Saved Roadmaps',
         legalAid: 'Legal Aid',
       },
-      auth: {
+      authLegacy: {
         signIn: 'Sign in',
         signOut: 'Sign out',
         signInToSave: 'Sign in with Google to save roadmaps across devices',
@@ -68,6 +314,7 @@ const resources = {
         portalLabel: 'Official Portal',
         stepsHeading: 'Step-by-Step Procedure',
         stepsProgress: 'Completed',
+        stepCompleteAria: 'Mark step {{num}} complete',
         documentsHeading: 'Required Paperwork Checklist',
         documentsNote: 'Check off each document as you prepare your file.',
         mandatoryTag: 'Required',
@@ -80,9 +327,11 @@ const resources = {
       },
       history: {
         title: 'Saved Legal Roadmaps',
-        subtitle: 'Reopen your saved action plans, track document checklists, and export offline PDFs.',
+        subtitle:
+          'Reopen your saved action plans, track document checklists, and export offline PDFs.',
         emptyTitle: 'No saved roadmaps yet',
-        emptyBody: 'Run a legal navigation query while signed in to keep your action plans and checklists here.',
+        emptyBody:
+          'Run a legal navigation query while signed in to keep your action plans and checklists here.',
         signInPromptTitle: 'Sign in to view your saved history',
         signInPromptBody:
           'Your roadmaps and document progress are securely linked to your Google account.',
@@ -93,8 +342,15 @@ const resources = {
       },
       directory: {
         title: 'Chitral, KP & National Free Legal Aid Directory',
-        subtitle: 'Verified public helplines, Dispute Resolution Councils, and District Legal Empowerment Committees.',
+        subtitle:
+          'Verified public helplines, Dispute Resolution Councils, and District Legal Empowerment Committees.',
         close: 'Close',
+        filters: {
+          All: 'All',
+          Emergency: 'Emergency',
+          'KP & Chitral': 'KP & Chitral',
+          National: 'National',
+        },
       },
       domains: {
         identity_docs: 'Identity & Govt Docs',
@@ -137,13 +393,250 @@ const resources = {
       tagline: 'ہمیں بتائیں کیا ہوا۔ ہم آپ کو اگلا قدم بتائیں گے۔',
       heroSubtitle:
         'خیبر پختونخوا اور پاکستان کے شہریوں کے لیے سادہ زبان میں قانونی رہنمائی، جو پاکستان کوڈ، کے پی کوڈ، نادرا، پولیس اور ریونیو ریکارڈ سے تصدیق شدہ ہے۔',
+      common: {
+        close: 'بند کریں',
+        open: 'کھولیں',
+        delete: 'حذف کریں',
+        verified: 'تصدیق شدہ',
+        unavailable: 'دستیاب نہیں',
+        inPerson: 'ذاتی ملاقات',
+        checked: 'تاریخِ تصدیق',
+        officialSource: 'سرکاری ذریعہ',
+        autoDetect: 'خودکار شناخت',
+        province: 'صوبہ',
+        provinceRegion: 'صوبہ / علاقہ',
+        district: 'ضلع',
+        districtPlaceholder: 'چترال (لوئر اور اپر)',
+        categoryOptional: 'شعبہ (اختیاری)',
+        legalArea: 'قانونی شعبہ',
+        analyzing: 'تجزیہ جاری ہے...',
+        lightMode: 'لائٹ موڈ',
+        darkMode: 'ڈارک موڈ',
+        languageSelector: 'زبان کا انتخاب',
+        themeSwitcher: 'تھیم تبدیل کریں',
+        toggleMenu: 'مینو کھولیں یا بند کریں',
+        openMenu: 'مینو کھولیں',
+        closeSidebar: 'سائیڈ بار بند کریں',
+        closeDrawer: 'نیویگیشن بند کریں',
+        provinces: {
+          kp: 'خیبر پختونخوا',
+          ict: 'اسلام آباد وفاقی دارالحکومت',
+          punjab: 'پنجاب',
+          sindh: 'سندھ',
+          balochistan: 'بلوچستان',
+          gb: 'گلگت بلتستان',
+          ajk: 'آزاد جموں و کشمیر',
+        },
+      },
+      header: {
+        utilityText: 'سب کے لیے قانونی معلومات اور رہنمائی کی سہولت',
+        subtitle: 'قانونی رہنمائی کا پلیٹ فارم',
+        howItWorks: 'یہ کیسے کام کرتا ہے',
+        about: 'ہمارے بارے میں',
+        dashboard: 'ڈیش بورڈ',
+        logIn: 'لاگ ان',
+        startNow: 'ابھی شروع کریں',
+      },
+      home: {
+        eyebrow: 'قانونی رہنمائی کا پلیٹ فارم',
+        titleLine1: 'آپ کا قانونی مسئلہ۔',
+        titleLine2: 'آپ کا قانونی راستہ۔',
+        subtitle:
+          'اپنا مسئلہ بیان کریں۔ ممکنہ اگلے اقدامات اور سرکاری ذرائع کے حوالہ جات دیکھیں، اور جہاں معلومات دستیاب نہ ہوں وہاں واضح حدود جانیں۔',
+        startNow: 'ابھی شروع کریں',
+        howItWorks: 'یہ کیسے کام کرتا ہے',
+        exploreGuidance: 'قانونی رہنمائی دیکھیں',
+        whatYouGet: 'آپ کو کیا ملتا ہے',
+        items: {
+          legalArea: 'قانونی شعبہ',
+          whoToContact: 'کس سے رابطہ کریں',
+          procedure: 'طریقہ کار',
+          documents: 'ضروری دستاویزات',
+          evidence: 'مددگار ثبوت',
+          actionPlan: 'آپ کا ایکشن پلان',
+        },
+        howItWorksEyebrow: 'یہ کیسے کام کرتا ہے',
+        howItWorksHeading: 'مسئلے سے اگلے قدم تک پرسکون اور منظم رہنمائی',
+        directoryBtn: 'ایمرجنسی اور قانونی امداد ڈائریکٹری',
+        steps: {
+          s1Title: 'بتائیں کیا ہوا',
+          s1Desc:
+            'انگریزی، اردو یا رومن اردو میں لکھیں یا بولیں۔ صرف وہ تفصیلات لکھیں جن سے آپ مطمئن ہوں — پاس ورڈ یا بینک تفصیلات ہرگز نہ لکھیں۔',
+          s2Title: 'سرکاری قوانین سے تصدیق',
+          s2Desc:
+            'ہمارا نظام پاکستان کوڈ، کے پی کوڈ، نادرا، پولیس اور ریونیو ریکارڈ کی جانچ کرتا ہے اور غیر تصدیق شدہ تفصیلات کو واضح طور پر دستیاب نہیں لکھتا ہے۔',
+          s3Title: 'واضح ایکشن پلان حاصل کریں',
+          s3Desc:
+            'متعلقہ دفتر، مرحلہ وار طریقہ کار، دستاویزات کی فہرست، مفت قانونی مدد دیکھیں اور آف لائن پی ڈی ایف کاپی ڈاؤن لوڈ کریں۔',
+        },
+        aboutHeading: 'اپنا وکیل کے بارے میں',
+        aboutP1:
+          'قانونی مسائل ذہنی دباؤ کا باعث ہوتے ہیں اور نظام پیچیدہ لگ سکتا ہے۔ اپنا وکیل پہلا قدم آسان بنانے کے لیے بنایا گیا ہے: یہ سمجھنا کہ معاملہ کیا ہے اور کہاں جانا ہے۔',
+        aboutP2:
+          'ہم عمومی معلومات فراہم کرتے ہیں، قانونی مشورہ یا وکالت نہیں۔ اہم فیصلوں کے لیے مستند وکیل سے مشورہ کریں۔ جہاں ممکن ہو ہم مفت قانونی مدد کا راستہ بھی بتائیں گے۔',
+        footerText:
+          'آغاز کے لیے قانونی معلومات فراہم کرتا ہے۔ یہ کسی وکیل کا متبادل نہیں ہے۔',
+        footerLegalAid: 'مفت قانونی مدد',
+        footerPublicAnalysis: 'عوامی تجزیہ',
+      },
+      auth: {
+        signIn: 'سائن ان',
+        signOut: 'سائن آؤٹ',
+        signInToSave: 'اپنے قانونی نقشے محفوظ کرنے کے لیے گوگل سے سائن ان کریں',
+        savedSuccess: 'آپ کے اکاؤنٹ میں محفوظ ہو گیا',
+        eyebrow: 'اپنا وکیل اکاؤنٹ',
+        welcomeBack: 'خوش آمدید',
+        forgotTitle: 'پاس ورڈ بھول گئے',
+        resetTitle: 'پاس ورڈ تبدیل کریں',
+        loginSubtitle:
+          'اپنی محفوظ گفتگو، دستاویزات اور ایکشن پلان دیکھنے کے لیے سائن ان کریں۔',
+        forgotSubtitle: 'ریکوری لنک کے لیے اپنا ای میل پتہ درج کریں۔',
+        resetSubtitle: 'اپنے اپنا وکیل اکاؤنٹ کے لیے نیا مضبوط پاس ورڈ منتخب کریں۔',
+        continueGoogle: 'گوگل کے ساتھ جاری رکھیں',
+        signingIn: 'سائن ان ہو رہا ہے...',
+        or: 'یا',
+        emailLabel: 'ای میل پتہ',
+        emailPlaceholder: 'name@example.com',
+        passwordLabel: 'پاس ورڈ',
+        newPasswordLabel: 'نیا پاس ورڈ',
+        confirmPasswordLabel: 'نئے پاس ورڈ کی تصدیق کریں',
+        forgotLink: 'پاس ورڈ بھول گئے؟',
+        togglePassword: 'پاس ورڈ دکھائیں یا چھپائیں',
+        loginEmailBtn: 'ای میل سے لاگ ان کریں',
+        sendResetBtn: 'ری سیٹ ہدایات بھیجیں',
+        updatePasswordBtn: 'پاس ورڈ اپ ڈیٹ کریں',
+        exploreWithoutAccount: 'اکاؤنٹ کے بغیر دیکھیں',
+        resetPasswordLink: 'پاس ورڈ تبدیل کریں',
+        backToLogin: 'لاگ ان پر واپس جائیں',
+        notices: {
+          googleFailed: 'سائن ان منسوخ ہو گیا یا ناکام رہا۔ براہ کرم دوبارہ کوشش کریں۔',
+          loginNotice:
+            'یہ پلیٹ فارم فائربیس آتھنٹیکیشن کے ذریعے گوگل سائن ان استعمال کرتا ہے۔ براہ کرم اوپر "گوگل کے ساتھ جاری رکھیں" پر کلک کریں۔',
+          emailRequired: 'براہ کرم پہلے اپنا ای میل پتہ درج کریں۔',
+          forgotNotice:
+            'پاس ورڈ ری سیٹ ای میل کے لیے فائربیس کنسول میں ای میل/پاس ورڈ سائن ان کا فعال ہونا ضروری ہے۔ فی الحال گوگل سائن ان استعمال کریں۔',
+          passwordShort: 'براہ کرم کم از کم 8 حروف کا پاس ورڈ درج کریں۔',
+          passwordMismatch: 'دونوں پاس ورڈ ایک جیسے نہیں ہیں۔',
+          resetNotice:
+            'پاس ورڈ کی تبدیلی ای میل/پاس ورڈ اکاؤنٹس کے لیے ہوتی ہے۔ یہاں آپ کا اکاؤنٹ گوگل سائن ان سے منسلک ہے۔',
+        },
+      },
+      publicAnalysis: {
+        eyebrow: 'تصدیق شدہ عوامی معلومات',
+        title: 'اپنا قانونی راستہ تلاش کریں',
+        subtitle:
+          'بتائیں کیا ہوا۔ ہم وہی قانونی تحقیق اور شواہد کی جانچ استعمال کریں گے جو لاگ ان کیس تجزیے میں ہوتی ہے۔',
+        privacyNotice:
+          'یہ عوامی تجزیہ کسی اکاؤنٹ میں محفوظ نہیں کیا جاتا۔ پاس ورڈ، مالی تفصیلات یا غیر ضروری شناختی معلومات شامل نہ کریں۔',
+        fieldLabel: 'اپنا قانونی مسئلہ بیان کریں',
+        showOptions: 'اختیاری: ضلع یا شعبہ منتخب کریں',
+        hideOptions: 'مقام اور شعبہ چھپائیں',
+        placeholder:
+          'بیان کریں کہ کیا ہوا اور کہاں ہوا۔ صرف وہ تفصیلات لکھیں جنہیں آپ شیئر کرنا چاہتے ہیں۔',
+        charHint: 'انگریزی، اردو یا رومن اردو میں لکھیں۔ زیادہ سے زیادہ 8,000 حروف۔',
+        submitBtn: 'تصدیق شدہ رہنمائی حاصل کریں',
+        backHome: 'ہوم پیج پر واپس جائیں',
+      },
+      workspace: {
+        sidebar: {
+          newChat: 'نئی گفتگو',
+          searchChats: 'گفتگو تلاش کریں',
+          noConversations: 'آپ کی گفتگو یہاں ظاہر ہوگی۔',
+          logOut: 'لاگ آؤٹ',
+          dashboard: 'ڈیش بورڈ',
+          chat: 'گفتگو',
+          documents: 'دستاویزات',
+          voice: 'آواز',
+          settings: 'ترتیبات',
+        },
+        header: {
+          dashboard: 'ڈیش بورڈ',
+          newChat: 'نئی گفتگو',
+          documents: 'دستاویزات',
+          voice: 'آواز',
+          settings: 'ترتیبات',
+        },
+        dashboard: {
+          welcome: 'خوش آمدید، {{name}}',
+          subtitle: 'نئی گفتگو شروع کریں یا پہلے سے محفوظ کسی معاملے پر واپس جائیں۔',
+          startBtn: 'گفتگو شروع کریں',
+          recentHeading: 'حالیہ گفتگو',
+          emptyText: 'آپ کی گفتگو یہاں ظاہر ہوگی۔',
+          openBtn: 'کھولیں',
+          deleteAria: 'گفتگو حذف کریں',
+          guestName: 'مہمان',
+        },
+        chat: {
+          eyebrow: 'اپنا وکیل گفتگو',
+          heading: 'آپ کس معاملے میں رہنمائی چاہتے ہیں؟',
+          subtitle:
+            'پاکستان کوڈ، کے پی کوڈ، نادرا، پولیس اور ریونیو ریکارڈ سے تصدیق شدہ رہنمائی کے لیے اپنا قانونی مسئلہ اپنے الفاظ میں بیان کریں۔',
+          placeholder: 'اپنا مسئلہ بیان کریں...',
+          toggleOptionsAria: 'شعبہ اور مقام کے اختیارات',
+          categoryLocationTitle: 'شعبہ اور مقام',
+          voiceStart: 'بول کر لکھیں',
+          voiceStop: 'سن رہا ہے...',
+          voiceStartAria: 'آواز سے ان پٹ شروع کریں',
+          voiceStopAria: 'آواز سے ان پٹ بند کریں',
+          voiceChat: 'وائس چیٹ',
+          sendAria: 'سوال بھیجیں',
+          safetyNote: 'پاس ورڈ، بینک تفصیلات یا دیگر حساس معلومات ہرگز نہ لکھیں۔',
+        },
+        documents: {
+          title: 'ضروری دستاویزات',
+          subtitle:
+            'اپنے تمام محفوظ روڈ میپس کی دستاویزاتی فہرست دیکھیں اور آف لائن پی ڈی ایف ایکشن پلان ڈاؤن لوڈ کریں۔',
+          emptyTitle: 'ابھی کوئی دستاویزاتی فہرست نہیں ہے',
+          emptyBody:
+            'اپنے قانونی مسئلے کے لیے تصدیق شدہ دستاویزاتی فہرست بنانے کے لیے نئی گفتگو شروع کریں۔',
+          startBtn: 'گفتگو شروع کریں',
+          readySuffix: 'تیار',
+          openRoadmap: 'روڈ میپ کھولیں',
+          pdfBtn: 'پی ڈی ایف',
+        },
+        voice: {
+          eyebrow: 'آواز سے قانونی اندراج',
+          title: 'اپنا مسئلہ اردو یا انگریزی میں بولیں',
+          subtitle:
+            'مائیکروفون پر ٹیپ کر کے بتائیں کہ کیا ہوا۔ تحریر کا جائزہ لیں یا ترمیم کریں، پھر تصدیق شدہ قانونی رہنمائی حاصل کریں۔',
+          startAria: 'ریکارڈنگ شروع کریں',
+          stopAria: 'ریکارڈنگ بند کریں',
+          tapToStart: 'شروع کرنے کے لیے مائیکروفون دبائیں',
+          listening: 'سن رہا ہے... بند کرنے کے لیے دوبارہ دبائیں',
+          unsupported:
+            'اس براؤزر میں آواز کی شناخت دستیاب نہیں ہے۔ آپ نیچے ٹائپ کر سکتے ہیں۔',
+          transcriptLabel: 'بولے گئے الفاظ',
+          transcriptPlaceholder: 'آپ کا بیان کیا گیا مسئلہ یہاں ظاہر ہوگا...',
+          submitBtn: 'تصدیق شدہ رہنمائی حاصل کریں',
+        },
+        settings: {
+          title: 'ترتیبات',
+          subtitle:
+            'ظاہری شکل، زبان اور قانونی رہنمائی کے لیے بنیادی ضلع یا صوبہ منتخب کریں۔',
+          appearance: 'ظاہری شکل',
+          lightTitle: 'لائٹ تھیم',
+          lightDesc: 'کریم کاغذی رنگ اور گہرا سبز',
+          darkTitle: 'ڈارک تھیم',
+          darkDesc: 'گہری رات کا سبز اور سنہری',
+          languageTitle: 'زبان اور رسم الخط',
+          langEn: 'English (LTR)',
+          langUr: 'اردو (RTL)',
+          langRoman: 'Roman Urdu',
+          jurisdictionTitle: 'بنیادی دائرہ اختیار',
+          provinceLabel: 'صوبہ / علاقہ',
+          districtLabel: 'ضلع',
+          accountTitle: 'اکاؤنٹ',
+          nameLabel: 'نام',
+          emailLabel: 'ای میل',
+        },
+      },
       nav: {
         navigate: 'رہنمائی',
         categories: 'اقسام',
         saved: 'محفوظ شدہ نقشے',
         legalAid: 'مفت قانونی مدد',
       },
-      auth: {
+      authLegacy: {
         signIn: 'سائن ان',
         signOut: 'سائن آؤٹ',
         signInToSave: 'اپنے قانونی نقشے محفوظ کرنے کے لیے گوگل سے سائن ان کریں',
@@ -196,6 +689,7 @@ const resources = {
         portalLabel: 'سرکاری پورٹل',
         stepsHeading: 'مرحلہ وار طریقہ کار',
         stepsProgress: 'مکمل',
+        stepCompleteAria: 'مرحلہ {{num}} مکمل قرار دیں',
         documentsHeading: 'ضروری دستاویزات کی فہرست',
         documentsNote: 'تیاری کے ساتھ ہر دستاویز پر نشان لگائیں۔',
         mandatoryTag: 'لازمی',
@@ -222,6 +716,12 @@ const resources = {
         title: 'چترال، کے پی اور قومی مفت قانونی امداد ڈائریکٹری',
         subtitle: 'تصدیق شدہ عوامی ہیلپ لائنز، مصالحتی کونسلز اور ضلعی قانونی امداد کمیٹیاں۔',
         close: 'بند کریں',
+        filters: {
+          All: 'سب',
+          Emergency: 'ایمرجنسی',
+          'KP & Chitral': 'کے پی اور چترال',
+          National: 'قومی',
+        },
       },
       domains: {
         identity_docs: 'شناختی کارڈ اور سرکاری دستاویزات',
@@ -264,13 +764,250 @@ const resources = {
       tagline: 'Hamein batayein kya hua. Hum batayenge aage kya karna hai.',
       heroSubtitle:
         'Khyber Pakhtunkhwa aur Pakistan ke shehriyon ke liye aasan zuban mein qanooni rahnumai, Pakistan Code, KP Code, NADRA, Police aur Revenue record se tasdeeq shuda.',
+      common: {
+        close: 'Band karein',
+        open: 'Kholein',
+        delete: 'Hataein',
+        verified: 'Tasdeeq Shuda',
+        unavailable: 'Dastiyab Nahi',
+        inPerson: 'Daftar jaa kar',
+        checked: 'Tasdeeq tareekh',
+        officialSource: 'Sarkari Zariya',
+        autoDetect: 'Khudkar pehchan',
+        province: 'Suba',
+        provinceRegion: 'Suba / Ilaka',
+        district: 'Zila',
+        districtPlaceholder: 'Chitral (Lower & Upper)',
+        categoryOptional: 'Shoba (ikhtiyari)',
+        legalArea: 'Qanooni Shoba',
+        analyzing: 'Jaiza jari hai...',
+        lightMode: 'Light mode',
+        darkMode: 'Dark mode',
+        languageSelector: 'Zuban ka intikhab',
+        themeSwitcher: 'Theme tabdeel karein',
+        toggleMenu: 'Menu kholein ya band karein',
+        openMenu: 'Menu kholein',
+        closeSidebar: 'Sidebar band karein',
+        closeDrawer: 'Navigation band karein',
+        provinces: {
+          kp: 'Khyber Pakhtunkhwa',
+          ict: 'Islamabad Capital Territory',
+          punjab: 'Punjab',
+          sindh: 'Sindh',
+          balochistan: 'Balochistan',
+          gb: 'Gilgit-Baltistan',
+          ajk: 'Azad Jammu & Kashmir',
+        },
+      },
+      header: {
+        utilityText: 'Sab ke liye qanooni maloomat aur rahnumai ki sahulat',
+        subtitle: 'Qanooni rahnumai platform',
+        howItWorks: 'Kaise Kaam Karta Hai',
+        about: 'Hamare Baray Mein',
+        dashboard: 'Dashboard',
+        logIn: 'Log in',
+        startNow: 'Abhi Shuru Karein',
+      },
+      home: {
+        eyebrow: 'Qanooni Rahnumai Platform',
+        titleLine1: 'Aap ka Qanooni Masla.',
+        titleLine2: 'Aap ka Qanooni Rasta.',
+        subtitle:
+          'Apna masla batayein. Mumkina agle qadam aur sarkari hawalajat dekhein, aur jahan maloomat dastiyab na hon wahan wazeh hudood janein.',
+        startNow: 'Abhi Shuru Karein',
+        howItWorks: 'Kaise Kaam Karta Hai',
+        exploreGuidance: 'Qanooni rahnumai dekhein',
+        whatYouGet: 'Aap ko Kya Milta Hai',
+        items: {
+          legalArea: 'Qanooni shoba',
+          whoToContact: 'Kis se rabta karein',
+          procedure: 'Tareeqa-e-kaar',
+          documents: 'Zaroori kaghazat',
+          evidence: 'Madadgar saboot',
+          actionPlan: 'Aap ka action plan',
+        },
+        howItWorksEyebrow: 'Kaise Kaam Karta Hai',
+        howItWorksHeading: 'Masle se agle qadam tak pur-sukoon aur munazzam rahnumai',
+        directoryBtn: 'Emergency aur Muft Qanooni Madad Directory',
+        steps: {
+          s1Title: 'Batayein kya hua',
+          s1Desc:
+            'English, Urdu ya Roman Urdu mein likhein ya bolein. Sirf woh tafseelat dein jo aap share karna chahein — passwords ya bank details mat likhein.',
+          s2Title: 'Sarkari qanoon se tasdeeq',
+          s2Desc:
+            'Hamara nizam Pakistan Code, KP Code, NADRA, Police aur Revenue record check karta hai, aur ghair-tasdeeq shuda tafseel ko wazeh tor par "Unavailable" dikhata hai.',
+          s3Title: 'Wazeh action plan hasil karein',
+          s3Desc:
+            'Mutaliqa daftar, marhala-war tareeqa, kaghazat ki checklist, muft qanooni madad dekhein aur offline PDF download karein.',
+        },
+        aboutHeading: 'Apna Wakeel ke Baray Mein',
+        aboutP1:
+          'Qanooni masail pareshan kun hotay hain aur nizam mushkil lag sakta hai. Apna Wakeel pehla qadam aasan banane ke liye banaya gaya hai: samajhna ke masla kya hai aur kahan jana hai.',
+        aboutP2:
+          'Hum aam maloomat dete hain, qanooni mashwara nahi. Ahem faislon ke liye qabil wakeel se rabta karein. Jahan mumkin ho hum muft qanooni madad ki taraf bhi rahnumai karte hain.',
+        footerText:
+          'shuru karne ke liye qanooni maloomat deta hai. Yeh wakeel ka mutabadil nahi hai.',
+        footerLegalAid: 'Muft Qanooni Madad',
+        footerPublicAnalysis: 'Awami Tajziya',
+      },
+      auth: {
+        signIn: 'Sign in',
+        signOut: 'Sign out',
+        signInToSave: 'Apne roadmaps mehfooz karne ke liye Google se sign in karein',
+        savedSuccess: 'Aap ke account mein mehfooz ho gaya',
+        eyebrow: 'Apna Wakeel Account',
+        welcomeBack: 'Khush Aamdeed',
+        forgotTitle: 'Password bhool gaye',
+        resetTitle: 'Password tabdeel karein',
+        loginSubtitle:
+          'Apni mehfooz guftagu, kaghazat aur action plans dekhne ke liye sign in karein.',
+        forgotSubtitle: 'Recovery link ke liye apna email address darj karein.',
+        resetSubtitle: 'Apne Apna Wakeel account ke liye naya mazboot password chunein.',
+        continueGoogle: 'Google se jari rakhein',
+        signingIn: 'Sign in ho raha hai...',
+        or: 'ya',
+        emailLabel: 'Email address',
+        emailPlaceholder: 'name@example.com',
+        passwordLabel: 'Password',
+        newPasswordLabel: 'Naya password',
+        confirmPasswordLabel: 'Naye password ki tasdeeq',
+        forgotLink: 'Password bhool gaye?',
+        togglePassword: 'Password dikhayein ya chhupayein',
+        loginEmailBtn: 'Email se log in karein',
+        sendResetBtn: 'Reset hidayat bhejein',
+        updatePasswordBtn: 'Password update karein',
+        exploreWithoutAccount: 'Account ke baghair dekhein',
+        resetPasswordLink: 'Password tabdeel karein',
+        backToLogin: 'Log in par wapas jayein',
+        notices: {
+          googleFailed: 'Sign-in mansookh hua ya nakam raha. Dobara koshish karein.',
+          loginNotice:
+            'Yeh deployment Firebase Authentication ke zariye Google Sign-In istemal karta hai. Mehfooz workspace kholne ke liye upar "Google se jari rakhein" par click karein.',
+          emailRequired: 'Pehle apna email address darj karein.',
+          forgotNotice:
+            'Password reset emails ke liye Firebase Console mein Email/Password provider on hona zaroori hai. Abhi Google Sign-In istemal karein.',
+          passwordShort: 'Kam az kam 8 huroof ka password darj karein.',
+          passwordMismatch: 'Dono passwords match nahi karte.',
+          resetNotice:
+            'Password tabdeeli Email/Password accounts ke liye hoti hai. Is deployment mein aapka account Google Sign-In se chalta hai.',
+        },
+      },
+      publicAnalysis: {
+        eyebrow: 'Tasdeeq Shuda Awami Maloomat',
+        title: 'Apna qanooni rasta talash karein',
+        subtitle:
+          'Batayein kya hua. Hum wohi qanooni research aur evidence checks istemal karenge jo login case analysis mein hotay hain.',
+        privacyNotice:
+          'Yeh awami tajziya kisi account mein mehfooz nahi hota. Passwords, mali tafseelat ya ghair-zaroori shanakhti maloomat shamil na karein.',
+        fieldLabel: 'Apna qanooni masla likhein',
+        showOptions: 'Ikhtiyari: zila ya shoba muntakhib karein',
+        hideOptions: 'Maqam aur shoba chhupayein',
+        placeholder:
+          'Batayein kya hua aur kahan. Sirf woh tafseelat dein jo aap share karna chahein.',
+        charHint: 'English, Urdu ya Roman Urdu mein likhein. Zyada se zyada 8,000 huroof.',
+        submitBtn: 'Tasdeeq shuda rahnumai hasil karein',
+        backHome: 'Home par wapas jayein',
+      },
+      workspace: {
+        sidebar: {
+          newChat: 'Nayi guftagu',
+          searchChats: 'Guftagu talash karein',
+          noConversations: 'Aap ki guftagu yahan nazar aayegi.',
+          logOut: 'Log out',
+          dashboard: 'Dashboard',
+          chat: 'Chat',
+          documents: 'Kaghazat',
+          voice: 'Awaz',
+          settings: 'Settings',
+        },
+        header: {
+          dashboard: 'Dashboard',
+          newChat: 'Nayi guftagu',
+          documents: 'Kaghazat',
+          voice: 'Awaz',
+          settings: 'Settings',
+        },
+        dashboard: {
+          welcome: 'Khush aamdeed, {{name}}',
+          subtitle: 'Nayi guftagu shuru karein ya pehle se khuli kisi guftagu par wapas jayein.',
+          startBtn: 'Guftagu shuru karein',
+          recentHeading: 'Haliya guftagu',
+          emptyText: 'Aap ki guftagu yahan nazar aayegi.',
+          openBtn: 'Kholein',
+          deleteAria: 'Guftagu hataein',
+          guestName: 'Mehman',
+        },
+        chat: {
+          eyebrow: 'Apna Wakeel Guftagu',
+          heading: 'Aap kis mamle mein madad chahte hain?',
+          subtitle:
+            'Pakistan Code, KP Code, NADRA, Police aur Revenue record se tasdeeq shuda rahnumai ke liye apna masla apne alfaz mein likhein.',
+          placeholder: 'Apna masla likhein...',
+          toggleOptionsAria: 'Shoba aur maqam ke options',
+          categoryLocationTitle: 'Shoba aur maqam',
+          voiceStart: 'Bol kar likhein',
+          voiceStop: 'Sun raha hai...',
+          voiceStartAria: 'Voice input shuru karein',
+          voiceStopAria: 'Voice input band karein',
+          voiceChat: 'Voice chat',
+          sendAria: 'Sawal bhejein',
+          safetyNote: 'Passwords, bank details ya doosri hassas maloomat shamil na karein.',
+        },
+        documents: {
+          title: 'Zaroori Kaghazat',
+          subtitle:
+            'Apne tamam mehfooz roadmaps ki paperwork checklist track karein aur offline PDF download karein.',
+          emptyTitle: 'Abhi koi paperwork checklist nahi hai',
+          emptyBody:
+            'Apne qanooni masle ke liye tasdeeq shuda checklist banane ke liye nayi guftagu shuru karein.',
+          startBtn: 'Guftagu shuru karein',
+          readySuffix: 'tayyar',
+          openRoadmap: 'Roadmap kholein',
+          pdfBtn: 'PDF',
+        },
+        voice: {
+          eyebrow: 'Awaz se Qanooni Intake',
+          title: 'Apna masla Urdu ya English mein bolein',
+          subtitle:
+            'Microphone daba kar batayein kya hua. Likhai ko check ya edit karein, phir tasdeeq shuda qanooni rahnumai hasil karein.',
+          startAria: 'Recording shuru karein',
+          stopAria: 'Recording band karein',
+          tapToStart: 'Shuru karne ke liye mic dabayein',
+          listening: 'Sun raha hai... band karne ke liye dobara dabayein',
+          unsupported:
+            'Is browser mein awaz ki pehchan dastiyab nahi hai. Aap neechay type kar sakte hain.',
+          transcriptLabel: 'Likha hua bayan',
+          transcriptPlaceholder: 'Aap ki boli hui baat yahan nazar aayegi...',
+          submitBtn: 'Tasdeeq shuda rahnumai hasil karein',
+        },
+        settings: {
+          title: 'Settings',
+          subtitle:
+            'Appearance, zuban/script aur qanooni rahnumai ke liye default ilaka muntakhib karein.',
+          appearance: 'Appearance',
+          lightTitle: 'Light theme',
+          lightDesc: 'Cream kaghaz aur gehra sabz',
+          darkTitle: 'Dark theme',
+          darkDesc: 'Gehri raat ka sabz aur brass',
+          languageTitle: 'Zuban aur Script',
+          langEn: 'English (LTR)',
+          langUr: 'Urdu (اردو · RTL)',
+          langRoman: 'Roman Urdu',
+          jurisdictionTitle: 'Default Ilaka',
+          provinceLabel: 'Suba / Ilaka',
+          districtLabel: 'Zila',
+          accountTitle: 'Account',
+          nameLabel: 'Naam',
+          emailLabel: 'Email',
+        },
+      },
       nav: {
         navigate: 'Rahnumai',
         categories: 'Shobay',
         saved: 'Mehfooz Roadmaps',
         legalAid: 'Muft Madad',
       },
-      auth: {
+      authLegacy: {
         signIn: 'Sign in',
         signOut: 'Sign out',
         signInToSave: 'Apne roadmaps mehfooz karne ke liye Google se sign in karein',
@@ -323,6 +1060,7 @@ const resources = {
         portalLabel: 'Sarkari Portal',
         stepsHeading: 'Marhala-war Tareeqa-e-Kaar',
         stepsProgress: 'Mukammal',
+        stepCompleteAria: 'Marhala {{num}} mukammal mark karein',
         documentsHeading: 'Zaroori Kaghazat ki Checklist',
         documentsNote: 'File tayyar karte waqt har kaghaz par nishan lagayein.',
         mandatoryTag: 'Lazmi',
@@ -347,8 +1085,15 @@ const resources = {
       },
       directory: {
         title: 'Chitral, KP aur Qaumi Muft Qanooni Madad Directory',
-        subtitle: 'Tasdeeq shuda awami helplines, Dispute Resolution Councils aur District Legal Empowerment Committees.',
+        subtitle:
+          'Tasdeeq shuda awami helplines, Dispute Resolution Councils aur District Legal Empowerment Committees.',
         close: 'Band Karein',
+        filters: {
+          All: 'Sab',
+          Emergency: 'Emergency',
+          'KP & Chitral': 'KP aur Chitral',
+          National: 'Qaumi',
+        },
       },
       domains: {
         identity_docs: 'Shanakhti Card aur Sarkari Docs',
@@ -387,9 +1132,11 @@ const resources = {
   },
 };
 
+const initialLang = getInitialLanguage();
+
 i18n.use(initReactI18next).init({
   resources,
-  lng: 'en',
+  lng: initialLang,
   fallbackLng: 'en',
   interpolation: {
     escapeValue: false,
@@ -398,8 +1145,11 @@ i18n.use(initReactI18next).init({
 
 export function applyLanguageDirection(lang: AppLanguage) {
   i18n.changeLanguage(lang);
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+  }
   document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
-  document.documentElement.lang = lang === 'ur' ? 'ur' : 'en';
+  document.documentElement.lang = lang === 'ur' ? 'ur' : lang === 'roman' ? 'ur-Latn' : 'en';
 }
 
 export default i18n;

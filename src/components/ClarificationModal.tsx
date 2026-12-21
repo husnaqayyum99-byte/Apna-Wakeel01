@@ -48,7 +48,7 @@ export function ClarificationModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
             className="rounded-md p-1.5 text-[#536158] hover:bg-[#f2ece0] hover:text-[#1a2620] dark:text-[#9eb0a5] dark:hover:bg-[#1f3127] dark:hover:text-white"
           >
             <X className="h-4 w-4" />

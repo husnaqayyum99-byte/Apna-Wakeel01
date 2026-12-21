@@ -61,9 +61,24 @@
     transition: background-color 180ms ease, color 180ms ease;
   }
 
-  html[dir='rtl'] body {
+  html[dir='rtl'],
+  html[dir='rtl'] body,
+  html[dir='rtl'] button,
+  html[dir='rtl'] input,
+  html[dir='rtl'] textarea,
+  html[dir='rtl'] select {
     font-family: var(--font-urdu);
+  }
+
+  html[dir='rtl'] body {
     line-height: 1.9;
+  }
+
+  html[dir='rtl'] h1,
+  html[dir='rtl'] h2,
+  html[dir='rtl'] h3 {
+    line-height: 1.45;
+    letter-spacing: normal;
   }
 }
 

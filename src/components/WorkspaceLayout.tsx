@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { AppLanguage, SavedRoadmapRecord } from '../types/legal.ts';
 import { BrandLogo } from './BrandLogo.tsx';
 import type { PageRoute } from './Header.tsx';
@@ -54,6 +55,7 @@ export function WorkspaceLayout({
   onToggleTheme,
   children,
 }: WorkspaceLayoutProps) {
+  const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -63,15 +65,15 @@ export function WorkspaceLayout({
     return c.title.toLowerCase().includes(q) || c.queryText.toLowerCase().includes(q);
   });
 
-  const displayName = user.displayName || user.email?.split('@')[0] || 'User';
+  const displayName = user.displayName || user.email?.split('@')[0] || t('workspace.dashboard.guestName');
   const initial = displayName.charAt(0).toUpperCase();
 
   const navItems: Array<{ id: WorkspaceSection; label: string; icon: typeof LayoutGrid }> = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid },
-    { id: 'chat', label: 'Chat', icon: MessageCircle },
-    { id: 'documents', label: 'Documents', icon: FileText },
-    { id: 'voice', label: 'Voice', icon: Mic },
-    { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'dashboard', label: t('workspace.sidebar.dashboard'), icon: LayoutGrid },
+    { id: 'chat', label: t('workspace.sidebar.chat'), icon: MessageCircle },
+    { id: 'documents', label: t('workspace.sidebar.documents'), icon: FileText },
+    { id: 'voice', label: t('workspace.sidebar.voice'), icon: Mic },
+    { id: 'settings', label: t('workspace.sidebar.settings'), icon: Settings },
   ];
 
   const handleNavClick = (id: WorkspaceSection) => {
@@ -90,15 +92,15 @@ export function WorkspaceLayout({
         >
           <BrandLogo className="h-9 w-9 border border-[#2f5b46]" />
           <div className="flex flex-col leading-tight">
-            <span className="text-sm font-bold text-white">Apna Wakeel</span>
-            <span className="text-[11px] text-[#b4c8bc]">Apna Wakeel</span>
+            <span className="text-sm font-bold text-white">{t('brand')}</span>
+            <span className="text-[11px] text-[#b4c8bc]">{t('header.subtitle')}</span>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          aria-label="Close sidebar"
+          aria-label={t('common.closeSidebar')}
           className="rounded p-1 text-[#b4c8bc] hover:text-white lg:hidden"
         >
           <X className="h-5 w-5" />
@@ -116,7 +118,7 @@ export function WorkspaceLayout({
           className="flex h-10 w-full items-center gap-2 rounded-md border border-[#285a44] bg-[#1b4b36] px-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#235d44] dark:border-[#2c7a56] dark:bg-[#2b7a57] dark:hover:bg-[#328c64]"
         >
           <Plus className="h-4 w-4" />
-          <span>New chat</span>
+          <span>{t('workspace.sidebar.newChat')}</span>
         </button>
 
         {/* Search chats */}
@@ -126,8 +128,8 @@ export function WorkspaceLayout({
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search chats"
-            aria-label="Search chats"
+            placeholder={t('workspace.sidebar.searchChats')}
+            aria-label={t('workspace.sidebar.searchChats')}
             className="h-9 w-full rounded-md border border-[#24523d] bg-[#123929] pe-3 ps-8 text-xs text-white placeholder:text-[#98b2a3] focus:border-[#c9a76a] focus:outline-none dark:border-[#23362b] dark:bg-[#101e17]"
           />
         </div>
@@ -164,7 +166,7 @@ export function WorkspaceLayout({
       <div className="mt-5 flex-1 overflow-y-auto px-3.5">
         {filteredChats.length === 0 ? (
           <p className="px-1 text-xs leading-relaxed text-[#b4c8bc]/85">
-            Your conversations will appear here.
+            {t('workspace.sidebar.noConversations')}
           </p>
         ) : (
           <div className="space-y-1">
@@ -193,6 +195,17 @@ export function WorkspaceLayout({
         )}
       </div>
 
+      {/* Mobile language/theme controls inside drawer */}
+      <div className="border-t border-[#204936] px-3.5 py-3 sm:hidden dark:border-[#1d2e25]">
+        <ThemeLangControls
+          language={language}
+          onChangeLanguage={onChangeLanguage}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+          variant="topbar-dark"
+        />
+      </div>
+
       {/* Bottom User Footer */}
       <div className="border-t border-[#204936] p-4 dark:border-[#1d2e25]">
         <div className="flex items-center gap-3">
@@ -207,8 +220,8 @@ export function WorkspaceLayout({
           onClick={onLogOut}
           className="mt-3.5 flex w-full items-center gap-2.5 rounded-md px-1 py-1.5 text-sm font-medium text-[#d4e0d8] transition-colors hover:text-white"
         >
-          <LogOut className="h-4 w-4" />
-          <span>Log out</span>
+          <LogOut className="h-4 w-4 rtl:rotate-180" />
+          <span>{t('workspace.sidebar.logOut')}</span>
         </button>
       </div>
     </div>
@@ -216,18 +229,18 @@ export function WorkspaceLayout({
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#faf6ee] text-[#1a2620] dark:bg-[#0c1611] dark:text-[#f3efe6]">
-      {/* Desktop Fixed Sidebar (~248px matching screenshots 3 & 4) */}
-      <aside className="hidden w-[252px] shrink-0 border-r border-[#204936] lg:block dark:border-[#1d2e25]">
+      {/* Desktop Fixed Sidebar (~252px matching screenshots 3 & 4) */}
+      <aside className="hidden w-[252px] shrink-0 border-e border-[#204936] lg:block dark:border-[#1d2e25]">
         {sidebarContent}
       </aside>
 
       {/* Mobile Sidebar Drawer */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-[260px] shrink-0 shadow-2xl">{sidebarContent}</div>
+          <div className="w-[272px] shrink-0 shadow-2xl">{sidebarContent}</div>
           <button
             type="button"
-            aria-label="Close navigation drawer"
+            aria-label={t('common.closeDrawer')}
             onClick={() => setSidebarOpen(false)}
             className="flex-1 bg-black/50 backdrop-blur-[1px]"
           />
@@ -242,7 +255,7 @@ export function WorkspaceLayout({
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
+              aria-label={t('common.openMenu')}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#e3dac8] text-[#1a2620] lg:hidden dark:border-[#24362c] dark:text-[#f3efe6]"
             >
               <Menu className="h-4 w-4" />
@@ -250,7 +263,7 @@ export function WorkspaceLayout({
 
             <div className="min-w-0 leading-tight">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#b79662] dark:text-[#c9a76a]">
-                Apna Wakeel
+                {t('brand')}
               </p>
               <h1 className="truncate text-base font-bold text-[#1a2620] dark:text-[#f3efe6]">
                 {headerTitle}

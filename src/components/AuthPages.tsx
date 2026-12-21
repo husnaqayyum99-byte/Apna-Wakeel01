@@ -1,5 +1,6 @@
 import { ArrowLeft, CheckCircle2, Eye, EyeOff, Info, Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BrandLogo } from './BrandLogo.tsx';
 import type { PageRoute } from './Header.tsx';
 
@@ -10,20 +11,21 @@ interface AuthPageProps {
 }
 
 export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [formNotice, setFormNotice] = useState<string | null>(null);
+  const [formNoticeKey, setFormNoticeKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const handleGoogle = async () => {
-    setFormNotice(null);
+    setFormNoticeKey(null);
     setBusy(true);
     try {
       await onGoogleSignIn();
     } catch {
-      setFormNotice('Sign-in was cancelled or failed. Please try again.');
+      setFormNoticeKey('auth.notices.googleFailed');
     } finally {
       setBusy(false);
     }
@@ -32,33 +34,27 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
   const handleEmailFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (mode === 'login') {
-      setFormNotice(
-        'This deployment uses Google Sign-In via Firebase Authentication. Please click "Continue with Google" above to access your saved workspace.',
-      );
+      setFormNoticeKey('auth.notices.loginNotice');
       return;
     }
     if (mode === 'forgot-password') {
       if (!email.trim()) {
-        setFormNotice('Please enter your email address first.');
+        setFormNoticeKey('auth.notices.emailRequired');
         return;
       }
-      setFormNotice(
-        'Password reset emails require the Email/Password sign-in provider to be enabled in Firebase Console. Right now, sign in securely using Google Sign-In.',
-      );
+      setFormNoticeKey('auth.notices.forgotNotice');
       return;
     }
     if (mode === 'reset-password') {
       if (password.length < 8) {
-        setFormNotice('Please enter a password of at least 8 characters.');
+        setFormNoticeKey('auth.notices.passwordShort');
         return;
       }
       if (password !== confirmPassword) {
-        setFormNotice('Passwords do not match.');
+        setFormNoticeKey('auth.notices.passwordMismatch');
         return;
       }
-      setFormNotice(
-        'Password updates apply to Email/Password accounts. In this deployment, your account is managed through Google Sign-In.',
-      );
+      setFormNoticeKey('auth.notices.resetNotice');
     }
   };
 
@@ -70,21 +66,21 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
           <div className="mt-4 flex items-center gap-2.5">
             <span className="h-[1.5px] w-5 bg-[#b79662] dark:bg-[#c9a76a]" />
             <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#b79662] dark:text-[#c9a76a]">
-              Apna Wakeel Account
+              {t('auth.eyebrow')}
             </span>
             <span className="h-[1.5px] w-5 bg-[#b79662] dark:bg-[#c9a76a]" />
           </div>
 
           <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-[#1a2620] dark:text-[#f3efe6]">
-            {mode === 'login' && 'Welcome back'}
-            {mode === 'forgot-password' && 'Forgot password'}
-            {mode === 'reset-password' && 'Reset password'}
+            {mode === 'login' && t('auth.welcomeBack')}
+            {mode === 'forgot-password' && t('auth.forgotTitle')}
+            {mode === 'reset-password' && t('auth.resetTitle')}
           </h1>
 
           <p className="mt-1.5 text-sm text-[#536158] dark:text-[#9eb0a5]">
-            {mode === 'login' && 'Sign in to access your saved conversations, documents, and action plans.'}
-            {mode === 'forgot-password' && 'Enter your email address to request a recovery link.'}
-            {mode === 'reset-password' && 'Choose a new strong password for your Apna Wakeel account.'}
+            {mode === 'login' && t('auth.loginSubtitle')}
+            {mode === 'forgot-password' && t('auth.forgotSubtitle')}
+            {mode === 'reset-password' && t('auth.resetSubtitle')}
           </p>
         </div>
 
@@ -98,12 +94,12 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
               className="flex h-11 w-full items-center justify-center gap-2.5 rounded-md bg-[#184230] px-4 text-sm font-semibold text-[#fffdf8] transition-colors hover:bg-[#133627] disabled:opacity-60 dark:bg-[#2b7a57] dark:hover:bg-[#328c64]"
             >
               <CheckCircle2 className="h-4 w-4 text-[#c9a76a]" />
-              <span>{busy ? 'Signing in...' : 'Continue with Google'}</span>
+              <span>{busy ? t('auth.signingIn') : t('auth.continueGoogle')}</span>
             </button>
 
             <div className="my-5 flex items-center gap-3 text-xs text-[#6e7d74] dark:text-[#86998d]">
               <span className="h-px flex-1 bg-[#e3dac8] dark:bg-[#24362c]" />
-              <span>or</span>
+              <span>{t('auth.or')}</span>
               <span className="h-px flex-1 bg-[#e3dac8] dark:bg-[#24362c]" />
             </div>
           </>
@@ -116,16 +112,17 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
                 htmlFor="auth-email"
                 className="mb-1.5 block text-xs font-semibold text-[#1a2620] dark:text-[#e6ece8]"
               >
-                Email address
+                {t('auth.emailLabel')}
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-[#6e7d74] dark:text-[#86998d]" />
                 <input
                   id="auth-email"
                   type="email"
+                  dir="ltr"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#faf6ee] pe-3 ps-9 text-sm text-[#1a2620] placeholder:text-[#78867d] focus:border-[#184230] focus:outline-none dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6] dark:focus:border-[#c9a76a]"
                 />
               </div>
@@ -139,15 +136,18 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
                   htmlFor="auth-password"
                   className="text-xs font-semibold text-[#1a2620] dark:text-[#e6ece8]"
                 >
-                  {mode === 'reset-password' ? 'New password' : 'Password'}
+                  {mode === 'reset-password' ? t('auth.newPasswordLabel') : t('auth.passwordLabel')}
                 </label>
                 {mode === 'login' && (
                   <button
                     type="button"
-                    onClick={() => onNavigate('forgot-password')}
+                    onClick={() => {
+                      setFormNoticeKey(null);
+                      onNavigate('forgot-password');
+                    }}
                     className="text-xs font-semibold text-[#184230] hover:underline dark:text-[#c9a76a]"
                   >
-                    Forgot password?
+                    {t('auth.forgotLink')}
                   </button>
                 )}
               </div>
@@ -156,6 +156,7 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
                 <input
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
+                  dir="ltr"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -164,7 +165,7 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label="Toggle password visibility"
+                  aria-label={t('auth.togglePassword')}
                   className="absolute end-2.5 top-2.5 rounded p-0.5 text-[#6e7d74] hover:text-[#1a2620] dark:text-[#86998d] dark:hover:text-white"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -179,13 +180,14 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
                 htmlFor="auth-confirm-password"
                 className="mb-1.5 block text-xs font-semibold text-[#1a2620] dark:text-[#e6ece8]"
               >
-                Confirm new password
+                {t('auth.confirmPasswordLabel')}
               </label>
               <div className="relative">
                 <Lock className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-[#6e7d74] dark:text-[#86998d]" />
                 <input
                   id="auth-confirm-password"
                   type={showPassword ? 'text' : 'password'}
+                  dir="ltr"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
@@ -195,10 +197,10 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
             </div>
           )}
 
-          {formNotice && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-[#dfd5c1] border-l-[3px] border-l-[#b79662] bg-[#faf6ee] p-3 text-xs leading-relaxed text-[#33423a] dark:border-[#24362c] dark:border-l-[#c9a76a] dark:bg-[#0c1611] dark:text-[#dce5df]">
+          {formNoticeKey && (
+            <div className="flex items-start gap-2.5 rounded-lg border border-[#dfd5c1] border-s-[3px] border-s-[#b79662] bg-[#faf6ee] p-3 text-xs leading-relaxed text-[#33423a] dark:border-[#24362c] dark:border-s-[#c9a76a] dark:bg-[#0c1611] dark:text-[#dce5df]">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#b79662] dark:text-[#c9a76a]" />
-              <span>{formNotice}</span>
+              <span>{t(formNoticeKey)}</span>
             </div>
           )}
 
@@ -206,9 +208,9 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
             type="submit"
             className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#f4efe3] text-sm font-semibold text-[#1a2620] transition-colors hover:bg-[#e8e0cf] dark:border-[#2e4337] dark:bg-[#1f3228] dark:text-[#f3efe6] dark:hover:bg-[#274033]"
           >
-            {mode === 'login' && 'Log in with email'}
-            {mode === 'forgot-password' && 'Send reset instructions'}
-            {mode === 'reset-password' && 'Update password'}
+            {mode === 'login' && t('auth.loginEmailBtn')}
+            {mode === 'forgot-password' && t('auth.sendResetBtn')}
+            {mode === 'reset-password' && t('auth.updatePasswordBtn')}
           </button>
         </form>
 
@@ -220,24 +222,30 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
                 onClick={() => onNavigate('public-analysis')}
                 className="font-semibold text-[#184230] hover:underline dark:text-[#c9a76a]"
               >
-                Explore without an account
+                {t('auth.exploreWithoutAccount')}
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('reset-password')}
+                onClick={() => {
+                  setFormNoticeKey(null);
+                  onNavigate('reset-password');
+                }}
                 className="text-[#536158] hover:text-[#1a2620] dark:text-[#9eb0a5] dark:hover:text-white"
               >
-                Reset password
+                {t('auth.resetPasswordLink')}
               </button>
             </>
           ) : (
             <button
               type="button"
-              onClick={() => onNavigate('login')}
+              onClick={() => {
+                setFormNoticeKey(null);
+                onNavigate('login');
+              }}
               className="inline-flex items-center gap-1.5 font-semibold text-[#184230] hover:underline dark:text-[#c9a76a]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to log in</span>
+              <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+              <span>{t('auth.backToLogin')}</span>
             </button>
           )}
         </div>

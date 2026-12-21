@@ -46,7 +46,7 @@ function renderUrduToCanvasImage(roadmap: RoadmapPayload): string | null {
   for (const item of lines) {
     const size = item.size ?? 20;
     const color = item.color ?? '#1E293B';
-    ctx.font = `${item.bold ? '700' : '400'} ${size}px "Noto Sans Urdu", "Plus Jakarta Sans", sans-serif`;
+    ctx.font = `${item.bold ? '700' : '400'} ${size}px "Noto Naskh Arabic", "Public Sans", sans-serif`;
     const words = item.text.split(' ');
     let current = '';
     for (const word of words) {

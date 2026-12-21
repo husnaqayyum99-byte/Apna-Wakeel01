@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Menu, X } from 'lucide-react';
 import type { AppLanguage } from '../types/legal.ts';
 import { BrandLogo } from './BrandLogo.tsx';
@@ -38,6 +39,7 @@ export function Header({
   onNavigate,
   showUtilityBar = false,
 }: HeaderProps) {
+  const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLink = (route: PageRoute, sectionId?: string) => {
@@ -52,7 +54,7 @@ export function Header({
         <div className="bg-[#0e2e20] text-[#f3efe6] dark:bg-[#08100c]">
           <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-5 py-2 sm:px-8">
             <p className="text-xs font-medium tracking-wide text-[#f3efe6]/90">
-              Legal information and navigation support for everyone
+              {t('header.utilityText')}
             </p>
             <ThemeLangControls
               language={language}
@@ -77,29 +79,39 @@ export function Header({
             <BrandLogo className="h-10 w-10 border border-[#e3dac8] dark:border-[#2a3f33]" />
             <div className="flex flex-col leading-tight">
               <span className="whitespace-nowrap text-[17px] font-bold tracking-tight text-[#1a2620] dark:text-[#f3efe6]">
-                Apna Wakeel
+                {t('brand')}
               </span>
               <span className="whitespace-nowrap text-[11px] font-medium text-[#536158] dark:text-[#9eb0a5]">
-                Legal navigation platform
+                {t('header.subtitle')}
               </span>
             </div>
           </button>
 
-          {/* Right: Desktop Nav Links + Start Now Button */}
-          <nav className="hidden items-center gap-7 md:flex">
+          {/* Right: Desktop Nav Links + Controls + Start Now Button */}
+          <nav className="hidden items-center gap-6 md:flex">
+            {!showUtilityBar && (
+              <ThemeLangControls
+                language={language}
+                onChangeLanguage={onChangeLanguage}
+                theme={theme}
+                onToggleTheme={onToggleTheme}
+                variant="surface"
+              />
+            )}
+
             <button
               type="button"
               onClick={() => handleLink('home', 'how-it-works')}
               className="whitespace-nowrap text-sm font-semibold text-[#1a2620] transition-colors hover:text-[#184230] dark:text-[#e6ece8] dark:hover:text-[#c9a76a]"
             >
-              How It Works
+              {t('header.howItWorks')}
             </button>
             <button
               type="button"
               onClick={() => handleLink('home', 'about-apna-wakeel')}
               className="whitespace-nowrap text-sm font-semibold text-[#1a2620] transition-colors hover:text-[#184230] dark:text-[#e6ece8] dark:hover:text-[#c9a76a]"
             >
-              About
+              {t('header.about')}
             </button>
             {user ? (
               <button
@@ -107,7 +119,7 @@ export function Header({
                 onClick={() => handleLink('dashboard')}
                 className="whitespace-nowrap text-sm font-semibold text-[#1a2620] transition-colors hover:text-[#184230] dark:text-[#e6ece8] dark:hover:text-[#c9a76a]"
               >
-                Dashboard
+                {t('header.dashboard')}
               </button>
             ) : (
               <button
@@ -119,7 +131,7 @@ export function Header({
                     : 'text-[#1a2620] dark:text-[#e6ece8]'
                 }`}
               >
-                Log in
+                {t('header.logIn')}
               </button>
             )}
 
@@ -128,7 +140,7 @@ export function Header({
               onClick={() => handleLink(user ? 'chat' : 'public-analysis')}
               className="inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-md bg-[#184230] px-5 text-sm font-semibold text-[#fffdf8] transition-colors hover:bg-[#133627] dark:bg-[#2b7a57] dark:hover:bg-[#328c64]"
             >
-              Start Now
+              {t('header.startNow')}
             </button>
           </nav>
 
@@ -136,7 +148,7 @@ export function Header({
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            aria-label="Toggle navigation menu"
+            aria-label={t('common.toggleMenu')}
             className="flex h-10 w-10 items-center justify-center rounded-md border border-[#e3dac8] text-[#1a2620] md:hidden dark:border-[#24362c] dark:text-[#f3efe6]"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -152,28 +164,28 @@ export function Header({
                 onClick={() => handleLink('home', 'how-it-works')}
                 className="py-1.5 text-start text-sm font-semibold text-[#1a2620] dark:text-[#e6ece8]"
               >
-                How It Works
+                {t('header.howItWorks')}
               </button>
               <button
                 type="button"
                 onClick={() => handleLink('home', 'about-apna-wakeel')}
                 className="py-1.5 text-start text-sm font-semibold text-[#1a2620] dark:text-[#e6ece8]"
               >
-                About
+                {t('header.about')}
               </button>
               <button
                 type="button"
                 onClick={() => handleLink(user ? 'dashboard' : 'login')}
                 className="py-1.5 text-start text-sm font-semibold text-[#1a2620] dark:text-[#e6ece8]"
               >
-                {user ? 'Dashboard' : 'Log in'}
+                {user ? t('header.dashboard') : t('header.logIn')}
               </button>
               <button
                 type="button"
                 onClick={() => handleLink(user ? 'chat' : 'public-analysis')}
                 className="mt-1 inline-flex h-10 items-center justify-center rounded-md bg-[#184230] px-5 text-sm font-semibold text-[#fffdf8] dark:bg-[#2b7a57]"
               >
-                Start Now
+                {t('header.startNow')}
               </button>
               {!showUtilityBar && (
                 <div className="pt-2">

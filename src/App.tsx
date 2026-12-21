@@ -15,7 +15,8 @@ import {
   SettingsView,
   VoiceView,
 } from './components/WorkspacePages.tsx';
-import { applyLanguageDirection } from './i18n/config.ts';
+import { useTranslation } from 'react-i18next';
+import { applyLanguageDirection, getInitialLanguage } from './i18n/config.ts';
 import { auth, authFetch, getOptionalIdToken, logOut, signInWithGoogle } from './lib/firebase.ts';
 import type {
   AppLanguage,
@@ -46,7 +47,8 @@ export default function App() {
     }
     return 'light';
   });
-  const [language, setLanguage] = useState<AppLanguage>('en');
+  const { t } = useTranslation();
+  const [language, setLanguage] = useState<AppLanguage>(() => getInitialLanguage());
   const [route, setRoute] = useState<PageRoute>('home');
 
   const [user, setUser] = useState<User | null>(null);
@@ -90,6 +92,11 @@ export default function App() {
     }
     window.localStorage.setItem('aw-theme', theme);
   }, [theme]);
+
+  // Apply saved language direction and script on mount
+  useEffect(() => {
+    applyLanguageDirection(language);
+  }, [language]);
 
   const handleLanguageChange = (lang: AppLanguage) => {
     setLanguage(lang);
@@ -356,11 +363,11 @@ export default function App() {
   // Authenticated Sidebar Workspace Routes (Dashboard, Chat, Documents, Voice, Settings)
   if (user && isWorkspaceRoute(route)) {
     const headerTitleMap: Record<WorkspaceSection, string> = {
-      dashboard: 'Dashboard',
-      chat: activeRoadmap ? activeRoadmap.summaryTitle : 'New chat',
-      documents: 'Documents',
-      voice: 'Voice',
-      settings: 'Settings',
+      dashboard: t('workspace.header.dashboard'),
+      chat: activeRoadmap ? activeRoadmap.summaryTitle : t('workspace.header.newChat'),
+      documents: t('workspace.header.documents'),
+      voice: t('workspace.header.voice'),
+      settings: t('workspace.header.settings'),
     };
 
     return (
