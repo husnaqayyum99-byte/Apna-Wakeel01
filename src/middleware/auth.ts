@@ -24,7 +24,12 @@ export const requireAuth = async (
   }
 
   try {
-    req.user = await adminAuth.verifyIdToken(token);
+    const decoded = await adminAuth.verifyIdToken(token);
+    if (!decoded.email_verified) {
+      res.status(403).json({ error: 'Email verification required.' });
+      return;
+    }
+    req.user = decoded;
     next();
     return;
   } catch (error) {
@@ -44,7 +49,8 @@ export const optionalAuth = async (
     const token = authHeader.slice('Bearer '.length).trim();
     if (token) {
       try {
-        req.user = await adminAuth.verifyIdToken(token);
+        const decoded = await adminAuth.verifyIdToken(token);
+        if (decoded.email_verified) req.user = decoded;
       } catch {
         // Ignore invalid optional token; proceed as anonymous visitor
       }

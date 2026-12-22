@@ -1,5 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
-import { getAllProvisions, upsertLegalProvision } from '../db/queries.ts';
+import {
+  getAllProvisions,
+  insertLegalProvisionIfMissing,
+  updateMissingLegalProvisionEmbedding,
+} from '../db/queries.ts';
 import type {
   AppLanguage,
   ClarificationQuestion,
@@ -162,7 +166,15 @@ export async function ensureKnowledgeBaseSeeded(): Promise<void> {
       for (const seed of missingOrUnembedded) {
         const textToEmbed = `${seed.actTitle} ${seed.sectionRef} ${seed.domain} ${seed.summary} ${seed.keywords.join(' ')}`;
         const embedding = await embedText(textToEmbed);
-        await upsertLegalProvision({
+        const existingProvision = existingMap.get(seed.codeId);
+        if (existingProvision) {
+          if (embedding) {
+            await updateMissingLegalProvisionEmbedding(seed.codeId, embedding);
+          }
+          continue;
+        }
+
+        await insertLegalProvisionIfMissing({
           codeId: seed.codeId,
           domain: seed.domain,
           sourceDatabase: seed.sourceDatabase,

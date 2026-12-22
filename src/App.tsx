@@ -17,7 +17,18 @@ import {
 } from './components/WorkspacePages.tsx';
 import { useTranslation } from 'react-i18next';
 import { applyLanguageDirection, getInitialLanguage } from './i18n/config.ts';
-import { auth, authFetch, getOptionalIdToken, logOut, signInWithGoogle } from './lib/firebase.ts';
+import {
+  auth,
+  authFetch,
+  createEmailAccount,
+  getOptionalIdToken,
+  logOut,
+  reloadCurrentUser,
+  requestPasswordReset,
+  resendVerificationEmail,
+  signInWithEmail,
+  signInWithGoogle,
+} from './lib/firebase.ts';
 import type {
   AppLanguage,
   ClarificationQuestion,
@@ -52,6 +63,7 @@ export default function App() {
   const [route, setRoute] = useState<PageRoute>('home');
 
   const [user, setUser] = useState<User | null>(null);
+  const [verificationUser, setVerificationUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
   // Legal inquiry state (shared across Public Analysis, Chat, Voice)
@@ -123,8 +135,20 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
-      setUser(nextUser);
       setAuthLoading(false);
+      if (nextUser && !nextUser.emailVerified) {
+        setUser(null);
+        setVerificationUser(nextUser);
+        setSavedRoadmaps([]);
+        setRoute('verify-email');
+        return;
+      }
+
+      setVerificationUser(null);
+      setUser(nextUser);
+      if (nextUser) {
+        setRoute((current) => (current === 'verify-email' ? 'dashboard' : current));
+      }
       if (nextUser) {
         try {
           await authFetch('/api/auth/sync', { method: 'POST' });
@@ -134,6 +158,7 @@ export default function App() {
         }
       } else {
         setSavedRoadmaps([]);
+        setRoute((current) => (current === 'verify-email' ? 'login' : current));
       }
     });
     return () => unsubscribe();
@@ -154,7 +179,7 @@ export default function App() {
 
   const handleNavigate = (nextRoute: PageRoute, sectionId?: string) => {
     if (isWorkspaceRoute(nextRoute) && !user && !authLoading) {
-      setRoute('login');
+      setRoute(verificationUser ? 'verify-email' : 'login');
       return;
     }
     setRoute(nextRoute);
@@ -168,12 +193,47 @@ export default function App() {
   };
 
   const handleSignIn = async () => {
-    await signInWithGoogle();
+    const { user: signedInUser } = await signInWithGoogle();
+    if (signedInUser.emailVerified) {
+      setRoute('dashboard');
+    } else {
+      setVerificationUser(signedInUser);
+      setRoute('verify-email');
+    }
+  };
+
+  const handleEmailSignIn = async (email: string, password: string) => {
+    const signedInUser = await signInWithEmail(email, password);
+    if (signedInUser.emailVerified) {
+      setRoute('dashboard');
+    } else {
+      setVerificationUser(signedInUser);
+      setRoute('verify-email');
+    }
+  };
+
+  const handleEmailSignUp = async (email: string, password: string) => {
+    const newUser = await createEmailAccount(email, password);
+    setVerificationUser(newUser);
+    setRoute('verify-email');
+  };
+
+  const handleRefreshVerification = async () => {
+    const refreshedUser = await reloadCurrentUser();
+    if (!refreshedUser.emailVerified) return false;
+
+    await authFetch('/api/auth/sync', { method: 'POST' });
+    await fetchSavedRoadmaps();
+    setVerificationUser(null);
+    setUser(refreshedUser);
     setRoute('dashboard');
+    return true;
   };
 
   const handleSignOut = async () => {
     await logOut();
+    setVerificationUser(null);
+    setUser(null);
     setActiveSavedId(null);
     setActiveRoadmap(null);
     setRoute('home');
@@ -519,8 +579,21 @@ export default function App() {
           />
         )}
 
-        {(route === 'login' || route === 'forgot-password' || route === 'reset-password') && (
-          <AuthPages mode={route} onGoogleSignIn={handleSignIn} onNavigate={handleNavigate} />
+        {(route === 'login' ||
+          route === 'signup' ||
+          route === 'forgot-password' ||
+          route === 'verify-email') && (
+          <AuthPages
+            mode={route}
+            onGoogleSignIn={handleSignIn}
+            onEmailSignIn={handleEmailSignIn}
+            onEmailSignUp={handleEmailSignUp}
+            onPasswordReset={requestPasswordReset}
+            onResendVerification={() => resendVerificationEmail(verificationUser)}
+            onRefreshVerification={handleRefreshVerification}
+            onSignOut={handleSignOut}
+            onNavigate={handleNavigate}
+          />
         )}
 
         {route === 'public-analysis' &&

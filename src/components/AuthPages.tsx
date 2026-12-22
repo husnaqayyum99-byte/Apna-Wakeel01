@@ -5,12 +5,28 @@ import { BrandLogo } from './BrandLogo.tsx';
 import type { PageRoute } from './Header.tsx';
 
 interface AuthPageProps {
-  mode: 'login' | 'forgot-password' | 'reset-password';
+  mode: 'login' | 'signup' | 'forgot-password' | 'verify-email';
   onGoogleSignIn: () => Promise<void>;
+  onEmailSignIn: (email: string, password: string) => Promise<void>;
+  onEmailSignUp: (email: string, password: string) => Promise<void>;
+  onPasswordReset: (email: string) => Promise<void>;
+  onResendVerification: () => Promise<void>;
+  onRefreshVerification: () => Promise<boolean>;
+  onSignOut: () => Promise<void>;
   onNavigate: (route: PageRoute) => void;
 }
 
-export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
+export function AuthPages({
+  mode,
+  onGoogleSignIn,
+  onEmailSignIn,
+  onEmailSignUp,
+  onPasswordReset,
+  onResendVerification,
+  onRefreshVerification,
+  onSignOut,
+  onNavigate,
+}: AuthPageProps) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,32 +47,101 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
     }
   };
 
-  const handleEmailFormSubmit = (e: React.FormEvent) => {
+  const handleEmailFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (mode === 'login') {
-      setFormNoticeKey('auth.notices.loginNotice');
+    if (mode === 'verify-email') return;
+    setFormNoticeKey(null);
+
+    if (!email.trim()) {
+      setFormNoticeKey('auth.notices.emailRequired');
       return;
     }
-    if (mode === 'forgot-password') {
-      if (!email.trim()) {
-        setFormNoticeKey('auth.notices.emailRequired');
-        return;
-      }
-      setFormNoticeKey('auth.notices.forgotNotice');
+    if ((mode === 'login' || mode === 'signup') && !password) {
+      setFormNoticeKey('auth.notices.passwordRequired');
       return;
     }
-    if (mode === 'reset-password') {
-      if (password.length < 8) {
-        setFormNoticeKey('auth.notices.passwordShort');
-        return;
+    if (mode === 'signup' && password.length < 8) {
+      setFormNoticeKey('auth.notices.passwordShort');
+      return;
+    }
+    if (mode === 'signup' && password !== confirmPassword) {
+      setFormNoticeKey('auth.notices.passwordMismatch');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if (mode === 'login') {
+        await onEmailSignIn(email.trim(), password);
+      } else if (mode === 'signup') {
+        await onEmailSignUp(email.trim(), password);
+      } else {
+        await onPasswordReset(email.trim());
+        setFormNoticeKey('auth.notices.resetEmailSent');
       }
-      if (password !== confirmPassword) {
-        setFormNoticeKey('auth.notices.passwordMismatch');
-        return;
+    } catch (error: unknown) {
+      const errorCode =
+        error && typeof error === 'object' && 'code' in error ? error.code : null;
+      if (mode === 'forgot-password' && errorCode === 'auth/user-not-found') {
+        setFormNoticeKey('auth.notices.resetEmailSent');
+      } else {
+        setFormNoticeKey(
+          mode === 'login'
+            ? 'auth.notices.loginFailed'
+            : mode === 'signup'
+              ? 'auth.notices.signupFailed'
+              : 'auth.notices.resetEmailFailed',
+        );
       }
-      setFormNoticeKey('auth.notices.resetNotice');
+    } finally {
+      setBusy(false);
     }
   };
+
+  const handleResendVerification = async () => {
+    setFormNoticeKey(null);
+    setBusy(true);
+    try {
+      await onResendVerification();
+      setFormNoticeKey('auth.notices.verificationSent');
+    } catch {
+      setFormNoticeKey('auth.notices.verificationFailed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRefreshVerification = async () => {
+    setFormNoticeKey(null);
+    setBusy(true);
+    try {
+      const verified = await onRefreshVerification();
+      if (!verified) setFormNoticeKey('auth.notices.emailNotVerified');
+    } catch {
+      setFormNoticeKey('auth.notices.verificationCheckFailed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setFormNoticeKey(null);
+    setBusy(true);
+    try {
+      await onSignOut();
+    } catch {
+      setFormNoticeKey('auth.notices.signOutFailed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const notice = formNoticeKey ? (
+    <div className="flex items-start gap-2.5 rounded-lg border border-[#dfd5c1] border-s-[3px] border-s-[#b79662] bg-[#faf6ee] p-3 text-xs leading-relaxed text-[#33423a] dark:border-[#24362c] dark:border-s-[#c9a76a] dark:bg-[#0c1611] dark:text-[#dce5df]">
+      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#b79662] dark:text-[#c9a76a]" />
+      <span>{t(formNoticeKey)}</span>
+    </div>
+  ) : null;
 
   return (
     <div className="flex min-h-[calc(100vh-70px)] items-center justify-center bg-[#faf6ee] px-5 py-12 dark:bg-[#0c1611]">
@@ -73,19 +158,20 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
 
           <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-[#1a2620] dark:text-[#f3efe6]">
             {mode === 'login' && t('auth.welcomeBack')}
+            {mode === 'signup' && t('auth.createTitle')}
             {mode === 'forgot-password' && t('auth.forgotTitle')}
-            {mode === 'reset-password' && t('auth.resetTitle')}
+            {mode === 'verify-email' && t('auth.verifyTitle')}
           </h1>
 
           <p className="mt-1.5 text-sm text-[#536158] dark:text-[#9eb0a5]">
             {mode === 'login' && t('auth.loginSubtitle')}
+            {mode === 'signup' && t('auth.createSubtitle')}
             {mode === 'forgot-password' && t('auth.forgotSubtitle')}
-            {mode === 'reset-password' && t('auth.resetSubtitle')}
+            {mode === 'verify-email' && t('auth.verifySubtitle')}
           </p>
         </div>
 
-        {/* Primary real Firebase Auth flow */}
-        {mode === 'login' && (
+        {(mode === 'login' || mode === 'signup') && (
           <>
             <button
               type="button"
@@ -105,8 +191,28 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
           </>
         )}
 
-        <form onSubmit={handleEmailFormSubmit} className="space-y-4">
-          {mode !== 'reset-password' && (
+        {mode === 'verify-email' ? (
+          <div className="space-y-4">
+            {notice}
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={busy}
+              className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#f4efe3] text-sm font-semibold text-[#1a2620] transition-colors hover:bg-[#e8e0cf] disabled:opacity-60 dark:border-[#2e4337] dark:bg-[#1f3228] dark:text-[#f3efe6] dark:hover:bg-[#274033]"
+            >
+              {t('auth.resendVerificationBtn')}
+            </button>
+            <button
+              type="button"
+              onClick={handleRefreshVerification}
+              disabled={busy}
+              className="h-10 w-full rounded-md bg-[#184230] text-sm font-semibold text-[#fffdf8] transition-colors hover:bg-[#133627] disabled:opacity-60 dark:bg-[#2b7a57] dark:hover:bg-[#328c64]"
+            >
+              {t('auth.refreshVerificationBtn')}
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleEmailFormSubmit} className="space-y-4">
             <div>
               <label
                 htmlFor="auth-email"
@@ -119,100 +225,105 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
                 <input
                   id="auth-email"
                   type="email"
+                  autoComplete="email"
+                  required
+                  disabled={busy}
                   dir="ltr"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t('auth.emailPlaceholder')}
-                  className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#faf6ee] pe-3 ps-9 text-sm text-[#1a2620] placeholder:text-[#78867d] focus:border-[#184230] focus:outline-none dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6] dark:focus:border-[#c9a76a]"
+                  className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#faf6ee] pe-3 ps-9 text-sm text-[#1a2620] placeholder:text-[#78867d] focus:border-[#184230] focus:outline-none disabled:opacity-60 dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6] dark:focus:border-[#c9a76a]"
                 />
               </div>
             </div>
-          )}
 
-          {(mode === 'login' || mode === 'reset-password') && (
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label
-                  htmlFor="auth-password"
-                  className="text-xs font-semibold text-[#1a2620] dark:text-[#e6ece8]"
-                >
-                  {mode === 'reset-password' ? t('auth.newPasswordLabel') : t('auth.passwordLabel')}
-                </label>
-                {mode === 'login' && (
+            {(mode === 'login' || mode === 'signup') && (
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label
+                    htmlFor="auth-password"
+                    className="text-xs font-semibold text-[#1a2620] dark:text-[#e6ece8]"
+                  >
+                    {t('auth.passwordLabel')}
+                  </label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormNoticeKey(null);
+                        onNavigate('forgot-password');
+                      }}
+                      className="text-xs font-semibold text-[#184230] hover:underline dark:text-[#c9a76a]"
+                    >
+                      {t('auth.forgotLink')}
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-[#6e7d74] dark:text-[#86998d]" />
+                  <input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    required
+                    disabled={busy}
+                    dir="ltr"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#faf6ee] pe-10 ps-9 text-sm text-[#1a2620] placeholder:text-[#78867d] focus:border-[#184230] focus:outline-none disabled:opacity-60 dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6] dark:focus:border-[#c9a76a]"
+                  />
                   <button
                     type="button"
-                    onClick={() => {
-                      setFormNoticeKey(null);
-                      onNavigate('forgot-password');
-                    }}
-                    className="text-xs font-semibold text-[#184230] hover:underline dark:text-[#c9a76a]"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={t('auth.togglePassword')}
+                    className="absolute end-2.5 top-2.5 rounded p-0.5 text-[#6e7d74] hover:text-[#1a2620] dark:text-[#86998d] dark:hover:text-white"
                   >
-                    {t('auth.forgotLink')}
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
-                )}
+                </div>
               </div>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-[#6e7d74] dark:text-[#86998d]" />
-                <input
-                  id="auth-password"
-                  type={showPassword ? 'text' : 'password'}
-                  dir="ltr"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#faf6ee] pe-10 ps-9 text-sm text-[#1a2620] placeholder:text-[#78867d] focus:border-[#184230] focus:outline-none dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6] dark:focus:border-[#c9a76a]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={t('auth.togglePassword')}
-                  className="absolute end-2.5 top-2.5 rounded p-0.5 text-[#6e7d74] hover:text-[#1a2620] dark:text-[#86998d] dark:hover:text-white"
+            )}
+
+            {mode === 'signup' && (
+              <div>
+                <label
+                  htmlFor="auth-confirm-password"
+                  className="mb-1.5 block text-xs font-semibold text-[#1a2620] dark:text-[#e6ece8]"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                  {t('auth.confirmPasswordLabel')}
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-[#6e7d74] dark:text-[#86998d]" />
+                  <input
+                    id="auth-confirm-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    required
+                    disabled={busy}
+                    dir="ltr"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#faf6ee] pe-10 ps-9 text-sm text-[#1a2620] placeholder:text-[#78867d] focus:border-[#184230] focus:outline-none disabled:opacity-60 dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6] dark:focus:border-[#c9a76a]"
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {mode === 'reset-password' && (
-            <div>
-              <label
-                htmlFor="auth-confirm-password"
-                className="mb-1.5 block text-xs font-semibold text-[#1a2620] dark:text-[#e6ece8]"
-              >
-                {t('auth.confirmPasswordLabel')}
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-[#6e7d74] dark:text-[#86998d]" />
-                <input
-                  id="auth-confirm-password"
-                  type={showPassword ? 'text' : 'password'}
-                  dir="ltr"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#faf6ee] pe-3 ps-9 text-sm text-[#1a2620] placeholder:text-[#78867d] focus:border-[#184230] focus:outline-none dark:border-[#2e4337] dark:bg-[#0c1611] dark:text-[#f3efe6] dark:focus:border-[#c9a76a]"
-                />
-              </div>
-            </div>
-          )}
+            {notice}
 
-          {formNoticeKey && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-[#dfd5c1] border-s-[3px] border-s-[#b79662] bg-[#faf6ee] p-3 text-xs leading-relaxed text-[#33423a] dark:border-[#24362c] dark:border-s-[#c9a76a] dark:bg-[#0c1611] dark:text-[#dce5df]">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#b79662] dark:text-[#c9a76a]" />
-              <span>{t(formNoticeKey)}</span>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#f4efe3] text-sm font-semibold text-[#1a2620] transition-colors hover:bg-[#e8e0cf] dark:border-[#2e4337] dark:bg-[#1f3228] dark:text-[#f3efe6] dark:hover:bg-[#274033]"
-          >
-            {mode === 'login' && t('auth.loginEmailBtn')}
-            {mode === 'forgot-password' && t('auth.sendResetBtn')}
-            {mode === 'reset-password' && t('auth.updatePasswordBtn')}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={busy}
+              className="h-10 w-full rounded-md border border-[#d6ccb7] bg-[#f4efe3] text-sm font-semibold text-[#1a2620] transition-colors hover:bg-[#e8e0cf] disabled:opacity-60 dark:border-[#2e4337] dark:bg-[#1f3228] dark:text-[#f3efe6] dark:hover:bg-[#274033]"
+            >
+              {mode === 'login' && (busy ? t('auth.signingIn') : t('auth.loginEmailBtn'))}
+              {mode === 'signup' && (busy ? t('auth.signingIn') : t('auth.createAccountBtn'))}
+              {mode === 'forgot-password' && (busy ? t('auth.signingIn') : t('auth.sendResetBtn'))}
+            </button>
+          </form>
+        )}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#e3dac8] pt-4 text-xs dark:border-[#24362c]">
           {mode === 'login' ? (
@@ -226,15 +337,21 @@ export function AuthPages({ mode, onGoogleSignIn, onNavigate }: AuthPageProps) {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setFormNoticeKey(null);
-                  onNavigate('reset-password');
-                }}
-                className="text-[#536158] hover:text-[#1a2620] dark:text-[#9eb0a5] dark:hover:text-white"
+                onClick={() => onNavigate('signup')}
+                className="font-semibold text-[#184230] hover:underline dark:text-[#c9a76a]"
               >
-                {t('auth.resetPasswordLink')}
+                {t('auth.createAccountLink')}
               </button>
             </>
+          ) : mode === 'verify-email' ? (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={busy}
+              className="text-[#536158] hover:text-[#1a2620] dark:text-[#9eb0a5] dark:hover:text-white"
+            >
+              {t('auth.signOut')}
+            </button>
           ) : (
             <button
               type="button"

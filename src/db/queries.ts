@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { db } from './index.ts';
 import { legalProvisions, legalRoadmaps, users } from './schema.ts';
 import type { AppLanguage, LegalDomainId, RoadmapPayload } from '../types/legal.ts';
@@ -36,7 +36,7 @@ export async function getAllProvisions() {
   }
 }
 
-export async function upsertLegalProvision(provision: {
+export async function insertLegalProvisionIfMissing(provision: {
   codeId: string;
   domain: LegalDomainId;
   sourceDatabase: string;
@@ -59,30 +59,24 @@ export async function upsertLegalProvision(provision: {
     await db
       .insert(legalProvisions)
       .values(provision)
-      .onConflictDoUpdate({
+      .onConflictDoNothing({
         target: legalProvisions.codeId,
-        set: {
-          domain: provision.domain,
-          sourceDatabase: provision.sourceDatabase,
-          actTitle: provision.actTitle,
-          sectionRef: provision.sectionRef,
-          jurisdiction: provision.jurisdiction,
-          authorityName: provision.authorityName,
-          authorityAddressGuidance: provision.authorityAddressGuidance,
-          authorityContact: provision.authorityContact,
-          authorityHours: provision.authorityHours,
-          summary: provision.summary,
-          procedureSteps: provision.procedureSteps,
-          requiredDocuments: provision.requiredDocuments,
-          officialUrl: provision.officialUrl,
-          verifiedDate: provision.verifiedDate,
-          keywords: provision.keywords,
-          embedding: provision.embedding,
-        },
       });
   } catch (error) {
-    console.error('Failed to upsert legal provision:', error);
-    throw new Error('Failed to update legal code index.', { cause: error });
+    console.error('Failed to insert legal provision:', error);
+    throw new Error('Failed to insert legal code index entry.', { cause: error });
+  }
+}
+
+export async function updateMissingLegalProvisionEmbedding(codeId: string, embedding: number[]) {
+  try {
+    await db
+      .update(legalProvisions)
+      .set({ embedding })
+      .where(and(eq(legalProvisions.codeId, codeId), isNull(legalProvisions.embedding)));
+  } catch (error) {
+    console.error('Failed to update legal provision embedding:', error);
+    throw new Error('Failed to update legal code embedding.', { cause: error });
   }
 }
 

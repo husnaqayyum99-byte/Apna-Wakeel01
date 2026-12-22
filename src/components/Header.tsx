@@ -9,8 +9,9 @@ import { ThemeLangControls } from './ThemeLangControls.tsx';
 export type PageRoute =
   | 'home'
   | 'login'
+  | 'signup'
   | 'forgot-password'
-  | 'reset-password'
+  | 'verify-email'
   | 'public-analysis'
   | 'dashboard'
   | 'chat'
